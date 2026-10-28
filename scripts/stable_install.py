@@ -188,7 +188,7 @@ def prepare(root, runtime, wheel, wheel_sha256, config, dependencies, *, registr
     if not entry.exists():
         with entry.open("xb") as stream:
             stream.write(entry_source.read_bytes())
-    interpreter = engine / "python.exe"
+    interpreter = engine / "pythonw.exe"
     return {
         "schema_version": 1,
         "snapshot": snapshot_id,

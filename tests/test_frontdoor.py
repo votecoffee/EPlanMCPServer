@@ -13,7 +13,7 @@ from eplan_mcp.frontdoor import create_frontdoor
 
 
 @pytest.mark.parametrize(
-    "frontdoors,analysis,actors,mib", [(16, 1, 27, 2688), (20, 1, 31, 3200), (20, 4, 64, 5120)]
+    "frontdoors,analysis,actors,mib", [(9, 1, 20, 1792), (16, 1, 27, 2688), (16, 4, 27, 2688)]
 )
 def test_new_app_envelope_counts_only_admitted_analysis(frontdoors, analysis, actors, mib):
     from eplan_mcp.admission import app_envelope
@@ -39,12 +39,13 @@ def configuration(tmp_path):
     return Config.load(config), config
 
 
-def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path):
+def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path, monkeypatch):
+    monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: 8 * 1024**3)
     coordinator = Coordinator(tmp_path)
     with ExitStack() as stack:
         for _ in range(4):
             stack.enter_context(coordinator.instance())
-        for _ in range(20):
+        for _ in range(16):
             stack.enter_context(coordinator.frontdoor(identity={"fixture": True}))
         with pytest.raises(ResourceBusy, match="Metadata frontdoor"):
             with coordinator.frontdoor(identity={"fixture": True}):
@@ -56,16 +57,17 @@ def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path):
     with coordinator.frontdoor(identity={"fixture": True}):
         pass
     history = [json.loads(p.read_bytes()) for p in (tmp_path / "frontdoor-leases").glob("*.json")]
-    assert len(history) == 21 and all(r["state"] == "closed" for r in history)
+    assert len(history) == 17 and all(r["state"] == "closed" for r in history)
 
 
-def test_partial_initialization_releases_only_its_lease(tmp_path):
+def test_partial_initialization_releases_only_its_lease(tmp_path, monkeypatch):
+    monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: 8 * 1024**3)
     coordinator = Coordinator(tmp_path)
     with pytest.raises(RuntimeError):
         with coordinator.frontdoor(identity={"fixture": True}):
             raise RuntimeError("startup fixture")
     with ExitStack() as stack:
-        for _ in range(20):
+        for _ in range(16):
             stack.enter_context(coordinator.frontdoor(identity={"fixture": True}))
 
 
@@ -75,6 +77,16 @@ async def test_metadata_and_schemas_available_when_analysis_is_full(tmp_path):
     server = create_frontdoor(cfg, path)
     expected = json.loads(
         Path(__file__).resolve().parents[1].joinpath("src/eplan_mcp/tool_catalog.json").read_bytes()
+    )
+    from types import SimpleNamespace
+
+    from eplan_mcp.work_capacity import WorkLane
+
+    server.eplan_frontdoor.work = WorkLane(
+        cfg.state,
+        server.eplan_frontdoor.coordinator,
+        SimpleNamespace(root_identity={"fixture": True}),
+        memory=lambda: 8 * 1024**3,
     )
     async with Client(server, mode="legacy", cache=None) as client:
         tools = await client.list_tools()

@@ -1,10 +1,11 @@
 """Independent finite budgets for chat metadata and lazily acquired analysis."""
 
-METADATA_FRONTDOORS = 20
+LEGACY_RESERVED_FRONTDOORS = 4
+METADATA_FRONTDOORS = 16
 METADATA_PROCESS_BYTES = 128 * 1024 * 1024
 OWNER_TREE_PROCESSES = 12
 OWNER_TREE_BYTES = 768 * 1024 * 1024
-ANALYSIS_OPERATIONS = 4
+ANALYSIS_OPERATIONS = 1
 
 
 def app_envelope(frontdoors, analysis):

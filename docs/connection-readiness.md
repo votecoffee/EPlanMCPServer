@@ -7,13 +7,14 @@ select an optional shared host or TDQS feature.
 
 ## Independent budgets
 
-The deployment workload must be measured rather than inferred from a small pilot.
-The selected acceptance budget is sixteen ordinary connected chats, two additional
-loaded chats and two overlapping reconnect/review connections. Twenty lightweight
-metadata leases per operational state cover that finite demand. More demand is
-refused explicitly; this is not unlimited many-chat availability. Each lease is an actual OS byte-range lock
-with a native host/PID/creation-time/image identity receipt. Historical `held`
-receipts are observations, not slot authority; kernel locks release on exit.
+The transition budget is sixteen new lightweight metadata leases plus four
+reserved positions for existing classic endpoint generations. New discovery and
+work do not acquire those four classic lifetime locks. More new connections are
+refused explicitly. Each metadata lease is an OS byte-range lock with a native
+host/PID/creation-time/image receipt; historical receipts never replace the lock.
+The prepared launcher selects the existing engine's `pythonw.exe` for headless
+redirected stdio. An unchanged-engine byte-echo/EOF fixture establishes that
+helper shape only; it does not establish application startup or containment.
 
 Idle metadata processes do not import NumPy, ezdxf or PyMuPDF, hold analysis leases,
 or launch a persistent analysis process. Metadata, current generation guidance,
@@ -21,8 +22,8 @@ schemas, capabilities and durable receipt lookup remain available when analysis
 is busy. Guidance snapshots are version-specific; old peers keep their guidance.
 Operational state, request journals, worker locks and registry remain shared.
 
-Analysis admission is lazy, immediate and at most four per operational state;
-`max_concurrent_requests` may narrow that limit. Busy returns an expected tool
+Analysis admission is lazy, immediate and limited to one separate work lane per
+operational state. Busy returns an expected tool
 error before dispatch. Each accepted call runs in a disposable owned process.
 Each frontdoor dispatches one costly call at a time, within the configured upper
 bound, so its nested owned tree stays within budget. Parallel chats share the
@@ -38,28 +39,35 @@ job. Analysis descendants remain in that outer full-tree job; no child escapes
 containment. See Microsoft's [nested-job inheritance rules](https://learn.microsoft.com/en-us/windows/win32/procthread/nested-jobs).
 Retain actual process/job membership proof when changing this topology.
 
-For `M` metadata processes and `A` admitted analysis trees the new app's kernel
-ceilings are `M + 11*A` actors and `(M-A)*128 + A*768` MiB private commit. With
-one configured analysis slot this is 27 actors/2688 MiB for sixteen chats and
-31 actors/3200 MiB at twenty-client reconnect capacity. With four analysis slots
-the twenty-client ceiling is 64 actors/5120 MiB. Admission remains at most four;
-parser and ODA pools may narrow actual parallelism further.
+An idle outer owner job is demoted to one actor and 128 MiB job commit. A work
+reservation is persisted before effects and promotes that same original job to
+twelve actors/768 MiB with exact readback. A monitor retains original generation
+handles and checks full-job accounting. An unseen process generation, changed
+handle, unknown membership or exhausted headroom cancels owned work and retains
+the reservation. It never assumes an expired or idle-looking receipt is free.
 
-Count SDK console helpers separately; they can predate the app job. Measure their
-actual count and commit. Do not label these app-owned ceilings as host-wide
-limits. Existing legacy generations retain their own original limits. In
-particular, an old generation without a memory limit cannot acquire a finite
-transition memory ceiling through observation alone. Report new-generation hard
-bounds plus the independently measured legacy overlap, and state that limitation
-until those peers close naturally. Never terminate them to make a budget pass.
+After a call returns, every original worker must signal on its retained handle;
+exit codes are read before handle close. Only the original metadata root may
+remain. Its measured private commit plus an 8 MiB margin must fit 128 MiB, and
+the same nonzero job must read back at one actor/128 MiB before the work lock is
+returned. The owner job need not be empty while its metadata root is alive.
+High/unknown memory, missing drain or failed demotion holds the reservation until
+owner EOF; it does not dispatch another operation. Domain failures can return
+capacity only when that independent drain/demotion proof succeeds.
 
-Validate simultaneous cold admission at the intended demand and actual reconnect
-peak, metadata at analysis capacity, and one further meaningful refusal. Keep
-the earlier six-client pilot under its original scope; it is not evidence that
-twenty clients were tested. Report normal and transition processes/private commit.
-Normal acceptance measures actual private commit, working set, threads and actor
-identities; do not infer commit from a small working set or increase limits to
-hide an ownership leak.
+For `M` new metadata owners and `A <= 1` admitted work trees, new app-owned kernel
+ceilings are `M + 11*A` actors and `(M-A)*128 + A*768` MiB private commit. Nine
+owners plus work yield 20 actors/1792 MiB; sixteen plus work yield 27 actors/2688
+MiB. Headroom gates conservatively reserve the complete finite new-owner budget
+plus a 1 GiB available physical/commit reserve. Parser and ODA pools are unchanged.
+
+Count SDK helpers separately if a selected interpreter creates them before the
+app job. Existing legacy generations retain their original limits; observation
+cannot impose a new hard bound on their memory. These new-generation ceilings
+are conditional source contracts, not host-wide or native acceptance results.
+Actual changed-app startup, worker inheritance, demotion, normal-load/reconnect
+behavior and the final selected route require separate released validation.
+Never terminate peers to make a budget pass or repeat a failed probe silently.
 
 Parser units retain their configured timeout. A whole ephemeral analysis call is
 bounded to five parser-unit budgets plus thirty seconds. Writes still use the

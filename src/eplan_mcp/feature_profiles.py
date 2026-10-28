@@ -25,7 +25,7 @@ def profiles(profile="direct-standalone-offline", converter=False):
         ),
         "endpoint_instance_admission": item(
             "implemented",
-            "Twenty lightweight metadata leases per state, each metadata process bounded to 128 MiB; at most four on-demand analysis operations (configuration may be narrower). Parser/ODA and outer owning-tree limits are unchanged. Legacy endpoint leases are never stolen.",
+            "Sixteen new lightweight metadata leases plus four reserved classic positions. One separate on-demand work lane; original workers must drain and the original owner job must read back at one actor/128 MiB before returning its reservation. Unknown accounting or memory retains capacity. Parser/ODA contracts and legacy peers remain unchanged.",
         ),
         "parent_exit_cleanup": item(
             "implemented",

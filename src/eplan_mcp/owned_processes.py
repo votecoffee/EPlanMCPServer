@@ -29,11 +29,12 @@ _claims = None
 _job_name = "Local\\EPlanMCP-owner-" + _owner
 _owner_limits = (64, None)
 _metadata_job = None
+_frontdoor_budget = None
 
 
 def contain_frontdoor():
     """Bound this exclusive metadata/analysis tree before serving any requests."""
-    global _owner_limits, _metadata_job
+    global _owner_limits, _metadata_job, _frontdoor_budget
     from .admission import METADATA_PROCESS_BYTES, OWNER_TREE_BYTES, OWNER_TREE_PROCESSES
 
     if not _exclusive_owner or _owner_job is not None:
@@ -64,6 +65,23 @@ def contain_frontdoor():
         candidate.Close()
         raise
     _metadata_job = candidate.Detach()
+    from .owner_budget import NativeOwnerBackend, OwnerBudget
+
+    _frontdoor_budget = OwnerBudget(
+        NativeOwnerBackend(
+            _owner_job,
+            lambda: _owner_job,
+            lambda: {"active_trees": len(_active), "cleanup_unknown": _closing},
+        )
+    )
+    _frontdoor_budget.demote()
+    os.environ["EPLAN_CAPACITY_OWNER"] = "1"
+
+
+def frontdoor_budget():
+    if _frontdoor_budget is None:
+        raise ValueError("Frontdoor owner budget has not been established")
+    return _frontdoor_budget
 
 
 def _resource_claims():
@@ -71,7 +89,10 @@ def _resource_claims():
     if _claims is None:
         from .resource_claims import ResourceClaims
 
-        _claims = ResourceClaims(owner_id=_owner, evidence=_evidence)
+        _claims = ResourceClaims(
+            owner_id=_owner,
+            evidence=None if os.environ.get("EPLAN_CAPACITY_OWNER") == "1" else _evidence,
+        )
     return _claims
 
 
@@ -315,6 +336,7 @@ def run(
             )
             win32job.AssignProcessToJobObject(job, process)
             _claims.bind(record["framework_resource_id"], pid, process)
+            record["process_identity"] = _claims.ledger.driver.capture_handle(process, pid)
             record.update(
                 pid=pid,
                 creation_time=str(win32process.GetProcessTimes(process)["CreationTime"]),
@@ -382,6 +404,18 @@ def run(
                 and win32event.WaitForSingleObject(process, 5000) == win32event.WAIT_TIMEOUT
             ):
                 raise ValueError("Owned child handle has not signalled exit")
+            if process is not None:
+                record["terminal_observations"] = []
+                for wait_ms in (0, 25):
+                    raw = win32event.WaitForSingleObject(process, wait_ms)
+                    record["terminal_observations"].append({"timeout_ms": wait_ms, "raw": raw})
+                    if raw == win32event.WAIT_OBJECT_0:
+                        break
+                    if raw != win32event.WAIT_TIMEOUT:
+                        raise ValueError("Invalid original worker terminal observation")
+                if record["terminal_observations"][-1]["raw"] != win32event.WAIT_OBJECT_0:
+                    raise ValueError("Original worker not independently signalled")
+                record["terminal_exit_code"] = win32process.GetExitCodeProcess(process)
         except BaseException:
             record["state"] = "cleanup_unverified"
         finally:

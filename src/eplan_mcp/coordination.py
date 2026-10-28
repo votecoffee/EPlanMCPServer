@@ -128,6 +128,9 @@ class Coordinator:
             )
         record = None
         try:
+            from .work_capacity import available_memory, require_headroom
+
+            require_headroom(available_memory(), work=False)
             if identity is None and os.name == "nt":
                 from universal_tools.windows_resources import ProcessDriver
 

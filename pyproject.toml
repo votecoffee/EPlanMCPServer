@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eplan-mcp-server"
-version = "26.1026.164643"
+version = "26.1028.173019"
 description = "Source-preserving EPLAN export, electrical report and drawing analysis for MCP"
 readme = "README.md"
 license = "MIT"
@@ -24,6 +24,7 @@ eplan-mcp = "eplan_mcp.__main__:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/eplan_mcp"]
+exclude = ["src/eplan_mcp/packed_runtime.py", "src/eplan_mcp/runtime_creation.py", "src/eplan_mcp/runtime_leases.py"]
 
 [tool.ruff]
 target-version = "py311"

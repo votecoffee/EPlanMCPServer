@@ -23,6 +23,7 @@ from universal_tools.extensions import ExtensionServer
 from . import EXTRACTION_VERSION, __package_version__, __version__
 from .admission import (
     ANALYSIS_OPERATIONS,
+    LEGACY_RESERVED_FRONTDOORS,
     METADATA_FRONTDOORS,
     METADATA_PROCESS_BYTES,
     OWNER_TREE_BYTES,
@@ -66,6 +67,7 @@ class Frontdoor:
         self.transactions = Transactions(config.state, self.coordinator)
         self.catalog = json.loads(Path(__file__).with_name("tool_catalog.json").read_bytes())
         self.tools = {t["name"]: t for t in self.catalog["tools"]}
+        self.work = None
         (config.state / "analysis-calls").mkdir(exist_ok=True)
 
     def status(self):
@@ -123,6 +125,8 @@ class Frontdoor:
     def admission(self):
         return {
             "metadata_frontdoors_per_state": METADATA_FRONTDOORS,
+            "reserved_legacy_frontdoors": LEGACY_RESERVED_FRONTDOORS,
+            "new_work_lane": self.work.status() if self.work else {"bound": False},
             "metadata_process_private_commit_bytes": METADATA_PROCESS_BYTES,
             "analysis_operations_per_state": min(ANALYSIS_OPERATIONS, self.config.max_concurrent_requests),
             "parser_workers_per_state": self.config.max_worker_processes,
@@ -137,42 +141,46 @@ class Frontdoor:
         }
 
     def execute(self, kind, name, arguments):
-        with self.coordinator.analysis(self.config.max_concurrent_requests):
-            with tempfile.TemporaryDirectory(dir=self.config.state / "analysis-calls") as folder:
-                folder = Path(folder)
-                request = folder / "request.json"
-                output = folder / "result.json"
-                value = {"kind": kind, "name": name, "arguments": arguments}
-                if len(json.dumps(value).encode()) > 200_000:
-                    raise ValueError("Request exceeds 200000 byte budget")
-                atomic_json(request, value)
-                try:
-                    result = owned_run(
-                        worker_command("_invoke", str(self.path), str(request), str(output)),
-                        timeout=self.config.worker_timeout * 5 + 30,
-                        stdin=subprocess.DEVNULL,
-                    )
-                except subprocess.TimeoutExpired as error:
-                    raise ValueError(
-                        "Analysis call timed out; inspect durable request_id before retrying"
-                    ) from error
-                if result.returncode or not output.exists():
-                    raise ValueError(
-                        "Analysis process did not complete; inspect durable request_id before retrying"
-                    )
-                if output.stat().st_size > 200_000:
-                    raise ValueError("Analysis response exceeds budget")
-                body = json.loads(output.read_bytes())
-                if "error" in body:
-                    raise ValueError(body["error"])
-                if kind == "resource":
-                    return body["result"]
-                wire = CallToolResult.model_validate(body["wire_result"])
-                if wire.is_error:
-                    raise ValueError(" ".join(getattr(c, "text", "") for c in wire.content))
-                if wire.structured_content is None:
-                    raise ValueError("Analysis returned no structured result")
-                return wire.structured_content
+        if self.work is None:
+            raise ValueError("Analysis requires the contained frontdoor work lane")
+        return self.work.run(name, lambda: self._execute(kind, name, arguments))
+
+    def _execute(self, kind, name, arguments):
+        with tempfile.TemporaryDirectory(dir=self.config.state / "analysis-calls") as folder:
+            folder = Path(folder)
+            request = folder / "request.json"
+            output = folder / "result.json"
+            value = {"kind": kind, "name": name, "arguments": arguments}
+            if len(json.dumps(value).encode()) > 200_000:
+                raise ValueError("Request exceeds 200000 byte budget")
+            atomic_json(request, value)
+            try:
+                result = owned_run(
+                    worker_command("_invoke", str(self.path), str(request), str(output)),
+                    timeout=self.config.worker_timeout * 5 + 30,
+                    stdin=subprocess.DEVNULL,
+                )
+            except subprocess.TimeoutExpired as error:
+                raise ValueError(
+                    "Analysis call timed out; inspect durable request_id before retrying"
+                ) from error
+            if result.returncode or not output.exists():
+                raise ValueError(
+                    "Analysis process did not complete; inspect durable request_id before retrying"
+                )
+            if output.stat().st_size > 200_000:
+                raise ValueError("Analysis response exceeds budget")
+            body = json.loads(output.read_bytes())
+            if "error" in body:
+                raise ValueError(body["error"])
+            if kind == "resource":
+                return body["result"]
+            wire = CallToolResult.model_validate(body["wire_result"])
+            if wire.is_error:
+                raise ValueError(" ".join(getattr(c, "text", "") for c in wire.content))
+            if wire.structured_content is None:
+                raise ValueError("Analysis returned no structured result")
+            return wire.structured_content
 
     def metadata(self, name, args):
         if name == "eplan_get_workflow":
@@ -294,6 +302,10 @@ def serve(config, config_path):
     with coordinator.frontdoor():
         contain_frontdoor()
         server = create_frontdoor(config, config_path)
+        from .owned_processes import frontdoor_budget
+        from .work_capacity import WorkLane
+
+        server.eplan_frontdoor.work = WorkLane(config.state, coordinator, frontdoor_budget())
         with Reporting(
             config.state,
             server.eplan_scheduler.status,
