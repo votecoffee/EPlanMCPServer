@@ -44,8 +44,9 @@ class OwnerBudget:
     def observe_work(self):
         with self.lock:
             try:
-                self.backend.sample()
+                sample = self.backend.sample()
                 self.backend.require_limits(OWNER_TREE_PROCESSES, OWNER_TREE_BYTES)
+                return sample
             except BaseException as error:
                 self.frozen = str(error)
                 raise

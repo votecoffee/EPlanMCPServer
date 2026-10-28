@@ -1,3 +1,4 @@
+import itertools
 import json
 import subprocess
 import sys
@@ -10,6 +11,13 @@ from mcp import Client
 from eplan_mcp.config import Config
 from eplan_mcp.coordination import Coordinator, ResourceBusy
 from eplan_mcp.frontdoor import create_frontdoor
+
+FIXTURE_PIDS = itertools.count(1000)
+
+
+def owner():
+    pid = next(FIXTURE_PIDS)
+    return {"host_id": "fixture", "pid": pid, "created": str(pid), "executable": "pythonw.exe"}
 
 
 @pytest.mark.parametrize(
@@ -41,20 +49,24 @@ def configuration(tmp_path):
 
 def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path, monkeypatch):
     monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: 8 * 1024**3)
+    monkeypatch.setattr(
+        "eplan_mcp.work_capacity.observe_original_memory",
+        lambda identity: {"private_commit": 32 * 1024**2, "private_resident": 32 * 1024**2},
+    )
     coordinator = Coordinator(tmp_path)
     with ExitStack() as stack:
         for _ in range(4):
             stack.enter_context(coordinator.instance())
         for _ in range(16):
-            stack.enter_context(coordinator.frontdoor(identity={"fixture": True}))
+            stack.enter_context(coordinator.frontdoor(identity=owner()))
         with pytest.raises(ResourceBusy, match="Metadata frontdoor"):
-            with coordinator.frontdoor(identity={"fixture": True}):
+            with coordinator.frontdoor(identity=owner()):
                 pass
         with coordinator.analysis(1):
             with pytest.raises(ResourceBusy, match="Analysis capacity is busy"):
                 with coordinator.analysis(1):
                     pass
-    with coordinator.frontdoor(identity={"fixture": True}):
+    with coordinator.frontdoor(identity=owner()):
         pass
     history = [json.loads(p.read_bytes()) for p in (tmp_path / "frontdoor-leases").glob("*.json")]
     assert len(history) == 17 and all(r["state"] == "closed" for r in history)
@@ -62,13 +74,17 @@ def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path, monke
 
 def test_partial_initialization_releases_only_its_lease(tmp_path, monkeypatch):
     monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: 8 * 1024**3)
+    monkeypatch.setattr(
+        "eplan_mcp.work_capacity.observe_original_memory",
+        lambda identity: {"private_commit": 32 * 1024**2, "private_resident": 32 * 1024**2},
+    )
     coordinator = Coordinator(tmp_path)
     with pytest.raises(RuntimeError):
-        with coordinator.frontdoor(identity={"fixture": True}):
+        with coordinator.frontdoor(identity=owner()):
             raise RuntimeError("startup fixture")
     with ExitStack() as stack:
         for _ in range(16):
-            stack.enter_context(coordinator.frontdoor(identity={"fixture": True}))
+            stack.enter_context(coordinator.frontdoor(identity=owner()))
 
 
 @pytest.mark.anyio
@@ -85,7 +101,7 @@ async def test_metadata_and_schemas_available_when_analysis_is_full(tmp_path):
     server.eplan_frontdoor.work = WorkLane(
         cfg.state,
         server.eplan_frontdoor.coordinator,
-        SimpleNamespace(root_identity={"fixture": True}),
+        SimpleNamespace(root_identity=owner()),
         memory=lambda: 8 * 1024**3,
     )
     async with Client(server, mode="legacy", cache=None) as client:

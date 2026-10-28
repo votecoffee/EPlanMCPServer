@@ -2,7 +2,7 @@
 
 Source-preserving EPLAN export, electrical report and drawing analysis for MCP
 
-Standalone Codex plugin, shared Python service and CLI. Version **26.1028.173019**.
+Standalone Codex plugin, shared Python service and CLI. Version **26.1028.175900**.
 The main purpose is to extract device names/descriptions, network addresses, PLC I/O points,
 and the power or compressed-air supplies feeding each device.
 The repository uses `EPlanMCPServer`; the Python distribution uses the normalized package name
@@ -39,7 +39,9 @@ legacy positions. Each new idle owner is limited to one actor and 128 MiB. One
 separate work lane promotes its owner tree to twelve actors/768 MiB; the lane
 returns only after original workers drain and the same job reads back at one
 actor/128 MiB with sufficient memory margin. Unknown cleanup or memory retains
-the reservation until owner exit. The prepared launcher uses the existing
+the reservation until owner exit. Metadata admission and work share atomic
+admitted-only memory accounting, with a separate 1 GiB headroom reserve; actual
+usage and future unadmitted slots are not charged again. The prepared launcher uses the existing
 headless Python interpreter. Validate the
 actual loaded-chat and reconnect demand before publishing a deployment; a small
 pilot does not establish general host availability.
@@ -365,4 +367,4 @@ from release packages. Public examples and fixtures must be synthetic or explici
 
 ## License
 
-[MIT](LICENSE) ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2026 votecoffee. See [NOTICE.md](NOTICE.md) for attribution.
+[MIT](LICENSE) ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2026 votecoffee. See [NOTICE.md](NOTICE.md) for attribution.

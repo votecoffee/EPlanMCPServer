@@ -112,45 +112,53 @@ class Coordinator:
 
     @contextlib.contextmanager
     def frontdoor(self, identity=None):
-        """Separate bounded lightweight metadata leases, never analysis admission."""
+        """Metadata and work share one atomic admitted-budget policy mutex."""
         import uuid
 
         from .json_state import atomic_json
+        from .work_capacity import available_memory, require_headroom
 
-        stream = None
-        for slot in range(METADATA_FRONTDOORS):
-            stream = self._try(f"metadata-frontdoor:{slot}")
-            if stream is not None:
-                break
-        if stream is None:
-            raise ResourceBusy(
-                f"Metadata frontdoor capacity is full ({METADATA_FRONTDOORS}); existing peers are preserved"
-            )
-        record = None
+        stream = record = None
         try:
-            from .work_capacity import available_memory, require_headroom
+            with self.lock("new-work-capacity-policy"):
+                for slot in range(METADATA_FRONTDOORS):
+                    stream = self._try(f"metadata-frontdoor:{slot}")
+                    if stream is not None:
+                        break
+                if stream is None:
+                    raise ResourceBusy(
+                        f"Metadata frontdoor capacity is full ({METADATA_FRONTDOORS}); existing peers are preserved"
+                    )
+                if identity is None and os.name == "nt":
+                    from universal_tools.windows_resources import ProcessDriver
 
-            require_headroom(available_memory(), work=False)
-            if identity is None and os.name == "nt":
-                from universal_tools.windows_resources import ProcessDriver
-
-                identity = ProcessDriver().capture(os.getpid())
-            record = self.folder.parent / "frontdoor-leases" / (uuid.uuid4().hex + ".json")
-            body = {
-                "schema_version": 1,
-                "slot": slot,
-                "owner": identity,
-                "state": "held",
-                "authority": "Retained OS byte-range lock; historical held records do not consume admission",
-            }
-            atomic_json(record, body)
+                    identity = ProcessDriver().capture(os.getpid())
+                accounting = require_headroom(
+                    self.folder.parent, available_memory, metadata_owner=identity, metadata_slot=slot
+                )
+                record = self.folder.parent / "frontdoor-leases" / (uuid.uuid4().hex + ".json")
+                body = {
+                    "schema_version": 1,
+                    "capacity_contract": 2,
+                    "slot": slot,
+                    "owner": identity,
+                    "state": "held",
+                    "admission_accounting": accounting,
+                    "authority": "Retained OS byte-range lock plus admitted-only memory reservation",
+                }
+                atomic_json(record, body)
             yield
         finally:
-            try:
-                if record is not None and record.exists():
-                    atomic_json(record, {**body, "state": "closed"})
-            finally:
-                self._release(stream)
+            if stream is not None:
+                try:
+                    with self.lock("new-work-capacity-policy"):
+                        if record is not None and record.exists():
+                            atomic_json(record, {**body, "state": "closed"})
+                        self._release(stream)
+                        stream = None
+                finally:
+                    if stream is not None:
+                        self._release(stream)
 
     @contextlib.contextmanager
     def analysis(self, count):

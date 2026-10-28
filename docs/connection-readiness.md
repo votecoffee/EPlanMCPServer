@@ -58,8 +58,30 @@ capacity only when that independent drain/demotion proof succeeds.
 For `M` new metadata owners and `A <= 1` admitted work trees, new app-owned kernel
 ceilings are `M + 11*A` actors and `(M-A)*128 + A*768` MiB private commit. Nine
 owners plus work yield 20 actors/1792 MiB; sixteen plus work yield 27 actors/2688
-MiB. Headroom gates conservatively reserve the complete finite new-owner budget
-plus a 1 GiB available physical/commit reserve. Parser and ODA pools are unchanged.
+MiB. Metadata admission and work promotion share one policy mutex and persist
+admitted-only reservations before effects. For each admitted metadata owner use
+128 MiB, or 768 MiB for the one admitted work tree. Subtract observed original
+private commit from each cap for remaining commit allowance, and original private
+resident bytes for remaining physical allowance. OS available memory already
+includes actual usage; future unadmitted slots and legacy usage receive no extra
+charge or credit. The independent 1 GiB physical/commit reserve is unchanged.
+
+For nine admitted owners each using 60 MiB private commit/residency, one work
+promotion needs 1252 MiB unused allowance plus the reserve; thirteen need 1524
+MiB plus reserve. These are accounting examples, not live acceptance results.
+Existing work publishes member identities from its original owner-job observer;
+only verified original generations receive memory credit. Newly created members
+not yet published receive zero credit, so changing work trees are conservative.
+Unknown identities, unknown memory, incompatible live reservations and uncertain
+work records fence admission without pruning, adopting or repairing peers.
+
+Private resident credit uses Microsoft's
+[PROCESS_MEMORY_COUNTERS_EX2](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex2).
+Shared working-set pages are never credited. If EX2 is unavailable, retain the
+committed-byte observation and use zero resident credit. This is a sampled gate,
+not a host-wide reservation or guarantee against unrelated memory activity;
+active-work monitoring retains the reserve and unknown-accounting fences.
+Parser and ODA pools are unchanged.
 
 Count SDK helpers separately if a selected interpreter creates them before the
 app job. Existing legacy generations retain their original limits; observation

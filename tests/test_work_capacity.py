@@ -8,7 +8,7 @@ import pytest
 from eplan_mcp.admission import METADATA_PROCESS_BYTES, OWNER_TREE_BYTES, OWNER_TREE_PROCESSES
 from eplan_mcp.coordination import Coordinator, ResourceBusy
 from eplan_mcp.owner_budget import MARGIN, NativeOwnerBackend, OwnerBudget
-from eplan_mcp.work_capacity import HEADROOM_RESERVE, WorkLane, require_headroom
+from eplan_mcp.work_capacity import HEADROOM_RESERVE, WorkLane
 
 
 class Backend:
@@ -57,7 +57,25 @@ def lane(tmp_path):
     budget = OwnerBudget(backend)
     budget.demote()
     coordinator = Coordinator(tmp_path, timeout=0)
-    return WorkLane(tmp_path, coordinator, budget, memory=lambda: 8 * 1024**3), backend
+    folder = tmp_path / "frontdoor-leases"
+    folder.mkdir()
+    (folder / "fixture.json").write_text(
+        json.dumps(
+            {
+                "capacity_contract": 2,
+                "slot": 0,
+                "state": "held",
+                "owner": backend.root_identity,
+            }
+        )
+    )
+    return WorkLane(
+        tmp_path,
+        coordinator,
+        budget,
+        memory=lambda: 8 * 1024**3,
+        observe=lambda identity: {"private_commit": backend.commit, "private_resident": backend.commit},
+    ), backend
 
 
 def test_original_root_alive_demotes_before_returning_new_reservation(tmp_path):
@@ -190,13 +208,6 @@ def test_missing_persistence_never_returns_reserved_capacity(tmp_path, monkeypat
     assert work.retained is not None
     assert backend.limits == (1, METADATA_PROCESS_BYTES)
     work.retained.__exit__(None, None, None)
-
-
-def test_headroom_accounts_for_complete_finite_new_generation_envelope():
-    reservation = 16 * METADATA_PROCESS_BYTES + OWNER_TREE_BYTES - METADATA_PROCESS_BYTES
-    assert require_headroom(reservation + HEADROOM_RESERVE) == reservation
-    with pytest.raises(ResourceBusy):
-        require_headroom(reservation + HEADROOM_RESERVE - 1)
 
 
 def native_fixture():

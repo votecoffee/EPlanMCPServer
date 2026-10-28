@@ -3,7 +3,7 @@
 import datetime
 import re
 
-DISPLAY_VERSION = "26.1028.173019"
+DISPLAY_VERSION = "26.1028.175900"
 RELEASE_TIMEZONE = "America/New_York"
 
 
