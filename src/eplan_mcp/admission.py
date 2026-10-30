@@ -1,7 +1,7 @@
 """Independent finite budgets for chat metadata and lazily acquired analysis."""
 
 LEGACY_RESERVED_FRONTDOORS = 4
-METADATA_FRONTDOORS = 16
+METADATA_FRONTDOORS = 19
 METADATA_PROCESS_BYTES = 128 * 1024 * 1024
 OWNER_TREE_PROCESSES = 12
 OWNER_TREE_BYTES = 768 * 1024 * 1024

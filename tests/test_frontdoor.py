@@ -21,7 +21,7 @@ def owner():
 
 
 @pytest.mark.parametrize(
-    "frontdoors,analysis,actors,mib", [(9, 1, 20, 1792), (16, 1, 27, 2688), (16, 4, 27, 2688)]
+    "frontdoors,analysis,actors,mib", [(9, 1, 20, 1792), (19, 1, 30, 3072), (19, 4, 30, 3072)]
 )
 def test_new_app_envelope_counts_only_admitted_analysis(frontdoors, analysis, actors, mib):
     from eplan_mcp.admission import app_envelope
@@ -57,7 +57,7 @@ def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path, monke
     with ExitStack() as stack:
         for _ in range(4):
             stack.enter_context(coordinator.instance())
-        for _ in range(16):
+        for _ in range(19):
             stack.enter_context(coordinator.frontdoor(identity=owner()))
         with pytest.raises(ResourceBusy, match="Metadata frontdoor"):
             with coordinator.frontdoor(identity=owner()):
@@ -69,7 +69,7 @@ def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path, monke
     with coordinator.frontdoor(identity=owner()):
         pass
     history = [json.loads(p.read_bytes()) for p in (tmp_path / "frontdoor-leases").glob("*.json")]
-    assert len(history) == 17 and all(r["state"] == "closed" for r in history)
+    assert len(history) == 20 and all(r["state"] == "closed" for r in history)
 
 
 def test_partial_initialization_releases_only_its_lease(tmp_path, monkeypatch):
@@ -83,7 +83,7 @@ def test_partial_initialization_releases_only_its_lease(tmp_path, monkeypatch):
         with coordinator.frontdoor(identity=owner()):
             raise RuntimeError("startup fixture")
     with ExitStack() as stack:
-        for _ in range(16):
+        for _ in range(19):
             stack.enter_context(coordinator.frontdoor(identity=owner()))
 
 

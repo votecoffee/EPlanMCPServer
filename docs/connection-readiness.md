@@ -7,8 +7,9 @@ select an optional shared host or TDQS feature.
 
 ## Independent budgets
 
-The transition budget is sixteen new lightweight metadata leases plus four
-reserved positions for existing classic endpoint generations. New discovery and
+The finite new-only budget is nineteen lightweight metadata leases. Four classic
+positions remain separately reserved during legacy overlap; they never substitute
+for new-only capacity. New discovery and
 work do not acquire those four classic lifetime locks. More new connections are
 refused explicitly. Each metadata lease is an OS byte-range lock with a native
 host/PID/creation-time/image receipt; historical receipts never replace the lock.
@@ -57,8 +58,13 @@ capacity only when that independent drain/demotion proof succeeds.
 
 For `M` new metadata owners and `A <= 1` admitted work trees, new app-owned kernel
 ceilings are `M + 11*A` actors and `(M-A)*128 + A*768` MiB private commit. Nine
-owners plus work yield 20 actors/1792 MiB; sixteen plus work yield 27 actors/2688
-MiB. Metadata admission and work promotion share one policy mutex and persist
+owners plus work yield 20 actors/1792 MiB; nineteen plus work yield 30 actors/3072
+MiB. Idle nineteen-owner capacity is nineteen actors/2432 MiB. These are new
+app-owned bounds only. SDK helpers must be measured separately; the accepted
+headless one-read fixture accounted for all seven SDK generations within its
+app owner tree, including two console helpers from nested Python workers. This
+one-run result does not establish a helper-free bound for other launches. Legacy
+actors/uncapped memory remain separately observed, not a retroactive hard limit. Metadata admission and work promotion share one policy mutex and persist
 admitted-only reservations before effects. For each admitted metadata owner use
 128 MiB, or 768 MiB for the one admitted work tree. Subtract observed original
 private commit from each cap for remaining commit allowance, and original private

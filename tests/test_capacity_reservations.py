@@ -378,3 +378,25 @@ def test_native_memory_credit_uses_original_generation_and_private_residency_onl
         assert result["private_resident"] == (0 if mode == "older-os" else 20 * MIB)
     if mode != "unknown-host":
         assert calls[-1] == "close-original-query-handle"
+
+
+def test_nineteen_admitted_owners_preserve_unused_budget_and_work_limit(tmp_path):
+    admit_records(tmp_path, 19)
+    unused = (19 * (128 - 60) + 640) * MIB
+    result = require_headroom(
+        tmp_path,
+        lambda: HEADROOM_RESERVE + unused,
+        observe=lambda identity: measured(),
+        work_owner=owner(100),
+    )
+    assert result["metadata_admitted"] == 19 and result["work_admitted"] == 1
+    assert result["uncommitted_bytes"] == result["nonresident_allowance_bytes"] == unused
+    assert result["reserve_bytes"] == HEADROOM_RESERVE
+    with pytest.raises(ResourceBusy):
+        require_headroom(
+            tmp_path,
+            lambda: 8 * 1024**3,
+            observe=lambda identity: measured(),
+            metadata_owner=owner(119),
+            metadata_slot=19,
+        )

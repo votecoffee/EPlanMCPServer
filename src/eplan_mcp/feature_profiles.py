@@ -25,7 +25,7 @@ def profiles(profile="direct-standalone-offline", converter=False):
         ),
         "endpoint_instance_admission": item(
             "implemented",
-            "Sixteen new lightweight metadata leases plus four reserved classic positions. One separate on-demand work lane; original workers must drain and the original owner job must read back at one actor/128 MiB before returning its reservation. Unknown accounting or memory retains capacity. Parser/ODA contracts and legacy peers remain unchanged.",
+            "Nineteen new lightweight metadata leases; four classic positions remain separately reserved during legacy overlap. One separate on-demand work lane; original workers must drain and the original owner job must read back at one actor/128 MiB before returning its reservation. Unknown accounting or memory retains capacity. Parser/ODA contracts and legacy peers remain unchanged.",
         ),
         "parent_exit_cleanup": item(
             "implemented",
