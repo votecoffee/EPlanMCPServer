@@ -224,6 +224,11 @@ def require_headroom(
     work_path = state / "new-work-capacity.json"
     if work_path.exists():
         prior = json.loads(work_path.read_bytes())
+        if prior.get("state") in {"prepared", "running"} and prior.get("operation") == "eplan_read_xml":
+            from .work_recovery import recover_xml_reader
+
+            if recover_xml_reader(work_path):
+                prior = json.loads(work_path.read_bytes())
         if prior.get("state") not in {"drained-demoted", "resource-released-departed-xml-reader"}:
             if prior.get("capacity_contract") != 2 or prior.get("state") not in {"prepared", "running"}:
                 raise ResourceBusy("Unresolved work reservation; preserve uncertainty")

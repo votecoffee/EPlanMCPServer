@@ -68,6 +68,27 @@ def test_departed_readonly_owner_releases_resource_but_keeps_exact_unknown_resul
     assert len(recovered["resource_release"]["departed_identities"]) == 3
 
 
+def test_metadata_headroom_recovers_departed_reader_before_requiring_live_work_owner(tmp_path, monkeypatch):
+    from eplan_mcp.work_capacity import require_headroom
+
+    path, _, _, _, _, _, ledger = fixture(tmp_path, monkeypatch)
+    original = recover_xml_reader
+    monkeypatch.setattr(
+        "eplan_mcp.work_recovery.recover_xml_reader",
+        lambda p: original(p, ledger=ledger, job_absent=lambda name: True),
+    )
+    new_owner = {"host_id": "a" * 64, "pid": 200, "created": "200", "executable": "c:\\fixture\\python.exe"}
+    result = require_headroom(
+        tmp_path,
+        lambda: 8 * 1024**3,
+        observe=lambda identity: {"private_commit": 0, "private_resident": 0},
+        metadata_owner=new_owner,
+        metadata_slot=0,
+    )
+    assert result["metadata_admitted"] == 1 and result["work_admitted"] == 0
+    assert json.loads(path.read_bytes())["state"] == RELEASED
+
+
 @pytest.mark.parametrize("mode", ["live-member", "owner-live", "job-present", "barrier", "native", "unknown"])
 def test_live_private_members_native_and_unknown_barriers_are_preserved(tmp_path, monkeypatch, mode):
     path, raw, row, _, _, claim, ledger = fixture(tmp_path, monkeypatch)

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eplan-mcp-server"
-version = "26.1103.175751"
+version = "26.1103.180153"
 description = "Source-preserving EPLAN export, electrical report and drawing analysis for MCP"
 readme = "README.md"
 license = "MIT"
