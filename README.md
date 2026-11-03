@@ -2,7 +2,7 @@
 
 Source-preserving EPLAN export, electrical report and drawing analysis for MCP
 
-Standalone Codex plugin, shared Python service and CLI. Version **26.1103.174507**.
+Standalone Codex plugin, shared Python service and CLI. Version **26.1103.175751**.
 The main purpose is to extract device names/descriptions, network addresses, PLC I/O points,
 and the power or compressed-air supplies feeding each device.
 The repository uses `EPlanMCPServer`; the Python distribution uses the normalized package name
@@ -55,6 +55,9 @@ shared cleanup receipt. Ledger publication and owner-close I/O run outside the a
 observation lock, keeping status and cancellation available during slow storage.
 Pending publication remains visible; a failed receipt stays uncertain and prevents
 new launches rather than silently clearing the resource history.
+Departed XML-reader capacity can be reclaimed after full private-generation and
+named-owner-job departure checks. Its exact old receipt and unknown read outcome
+are retained; native barriers and other unresolved operations are preserved.
 
 Packed-source preparation is experimental and opt-in. Its deterministic container,
 logical hash checks, verified source/resource loader and Windows read leases are
@@ -115,14 +118,14 @@ The shared framework is a separately supplied local wheel, not fetched from an u
 package with the same name. The installer verifies SHA-256 and every wheel RECORD member:
 
 ```text
-universal_codex_tools-0.20.0-py3-none-any.whl
-SHA-256 a1b3777f8e8c1900e136a514d89ddb485a6bf4d69a525e3d24e1d04cd040efb3
-Source commit 5b2cac50ca24d21a15b732e0424bb02fd794e1fb
+universal_codex_tools-26.1103.174507-py3-none-any.whl
+SHA-256 2f371aef0da97012d99bc79f48e6f3434d42cdfdd2ce4df00ee52d4a6039d3a1
+Source commit 0efbb9473d61b42c774e3cf30af558116d747844
 ```
 
 ```powershell
 .\Install.cmd --help
-.\Install.cmd --framework-wheel "C:\Packages\universal_codex_tools-0.20.0-py3-none-any.whl" --root "engineering=C:\Engineering\EPLAN Exports"
+.\Install.cmd --framework-wheel "C:\Packages\universal_codex_tools-26.1103.174507-py3-none-any.whl" --root "engineering=C:\Engineering\EPLAN Exports"
 ```
 
 Dependencies install into `.venv`; roots, caches, receipts, artifacts and plugin bindings stay
@@ -348,7 +351,7 @@ through Skills-over-MCP. [Runtime guidance](docs/runtime-guidance.md) describes 
 publication, stale-reference checks and the separate native host reload boundary.
 
 The direct server and optional app-owned framework host report to the existing Windows MCP Service
-Manager through framework 0.20.0. No manager installation or broker registration is performed here.
+Manager through framework 26.1103.174507. No manager installation or broker registration is performed here.
 Status uses cached package/plugin metadata and per-instance activity; availability remains unknown
 without an update source. Restart stays disabled: EPLAN has no surviving process supervisor or
 cross-chat quiescence fence for pending operations and uncertain receipts. New server processes

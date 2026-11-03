@@ -110,7 +110,7 @@ def system_generations():
     return complete_snapshot(native, os.getpid(), created)
 
 
-def original_generation_present(identity, host_id):
+def original_generation_present(identity, host_id, *, _snapshot=None):
     """Only a validated same-host generation can be classified as departed."""
     try:
         if (
@@ -129,7 +129,7 @@ def original_generation_present(identity, host_id):
         ):
             raise ValueError("Unknown original process identity")
         # No persistent cache, process open, journal mutation or ownership inference.
-        generations = system_generations()
+        generations = (_snapshot or system_generations)()
         return generations.get(identity["pid"]) == int(identity["created"])
     except (OSError, ValueError, KeyError, TypeError, struct.error) as error:
         raise ResourceBusy("Unknown original metadata generation; admission refused") from error

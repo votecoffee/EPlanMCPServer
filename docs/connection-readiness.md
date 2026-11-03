@@ -2,7 +2,7 @@
 
 Follow the shared [connection-readiness contract](https://github.com/votecoffee/CodexMCPBroker/blob/main/docs/server-development/connection-readiness.md).
 The framework and optional Windows manager are separate products; this design
-keeps the standalone SDK 2.3.0 server/plugin and framework 0.20.0 pins. It does not
+keeps the standalone SDK 2.3.0 server/plugin and framework 26.1103.174507 pins. It does not
 select an optional shared host or TDQS feature.
 
 ## Independent budgets
@@ -87,10 +87,17 @@ snapshot receives the existing departed-generation result, with no memory credit
 The lease stays on disk. A matching generation still requires the original query
 handle's full identity, memory observation, terminal checks and identity recheck.
 A race between snapshot and handle acquisition, inaccessible matching process,
-partial query or unknown observation refuses admission. Each observation, including
-the proposed new owner, obtains a new snapshot; no historical cache is used. This
+partial query or unknown observation refuses admission. Historical owners share
+one complete snapshot scoped to that admission; the
+proposed new owner gets a separate fresh snapshot. No persistent cache is used. This
 does not close native effects, reconcile request journals, adopt a process, or
 establish current lock ownership from historical records.
+
+A departed `eplan_read_xml` owner may release only its resource reservation after
+all recorded private generations are proven departed and the attested full owner
+job is absent. Native barriers and unverified cleanup are excluded. The exact old
+work record is archived, the read outcome remains unknown, and no operation is
+replayed. Other unresolved operations remain fenced.
 
 For nine admitted owners each using 60 MiB private commit/residency, one work
 promotion needs 1252 MiB unused allowance plus the reserve; thirteen need 1524

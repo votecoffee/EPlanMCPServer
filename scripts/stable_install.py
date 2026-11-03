@@ -119,7 +119,7 @@ def prepare(root, runtime, wheel, wheel_sha256, config, dependencies, *, registr
     if (
         not metadata_name.startswith("eplan_mcp_server-")
         or dependencies.get("mcp") != "2.3.0"
-        or dependencies.get("universal-codex-tools") != "0.20.0"
+        or dependencies.get("universal-codex-tools") != "26.1103.174507"
     ):
         raise ValueError("Use the reviewed EPLAN application and unchanged SDK/framework pins")
     dependencies["eplan-mcp-server"] = version

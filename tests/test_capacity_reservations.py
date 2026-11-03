@@ -18,6 +18,30 @@ def owner(pid):
     return {"host_id": "fixture", "pid": pid, "created": str(pid), "executable": "pythonw.exe"}
 
 
+def test_historical_generation_snapshot_is_per_admission_and_new_owner_is_fresh(tmp_path, monkeypatch):
+    admit_records(tmp_path, 10)
+    snapshots, observations = [], []
+
+    def snapshot():
+        value = {"sequence": len(snapshots)}
+        snapshots.append(value)
+        return value
+
+    def memory(identity, *, _snapshot=None):
+        observations.append((identity["pid"], (_snapshot or snapshot)()))
+        return measured()
+
+    monkeypatch.setattr("eplan_mcp.process_generations.system_generations", snapshot)
+    monkeypatch.setattr("eplan_mcp.work_capacity.observe_original_memory", memory)
+    for _ in range(2):
+        require_headroom(tmp_path, lambda: 8 * 1024**3, metadata_owner=owner(110), metadata_slot=10)
+    assert len(snapshots) == 4  # One historical and one new-owner snapshot in each admission.
+    assert all(value is snapshots[0] for _, value in observations[:10])
+    assert observations[10] == (110, snapshots[1])
+    assert all(value is snapshots[2] for _, value in observations[11:21])
+    assert observations[21] == (110, snapshots[3])
+
+
 def admit_records(state, count):
     folder = state / "frontdoor-leases"
     folder.mkdir()
@@ -47,7 +71,7 @@ def test_normal_admitted_demand_credits_actual_usage_not_future_sixteen_slots(tm
         "commit": int(5425.36 * MIB) - count * 60 * MIB,
     }
     result = require_headroom(
-        tmp_path, lambda: available, observe=lambda identity: measured(), work_owner=owner(100)
+        tmp_path, lambda: available, observe=lambda identity, **kwargs: measured(), work_owner=owner(100)
     )
     assert result["metadata_admitted"] == count and result["work_admitted"] == 1
     assert result["uncommitted_bytes"] == result["nonresident_allowance_bytes"] == unused_mib * MIB
@@ -59,7 +83,7 @@ def test_single_metadata_admission_reserves_only_its_uncommitted_part(tmp_path):
     result = require_headroom(
         tmp_path,
         lambda: HEADROOM_RESERVE + 68 * MIB,
-        observe=lambda identity: measured(),
+        observe=lambda identity, **kwargs: measured(),
         metadata_owner=owner(100),
         metadata_slot=0,
     )
@@ -68,7 +92,7 @@ def test_single_metadata_admission_reserves_only_its_uncommitted_part(tmp_path):
         require_headroom(
             tmp_path,
             lambda: HEADROOM_RESERVE + 68 * MIB - 1,
-            observe=lambda identity: measured(),
+            observe=lambda identity, **kwargs: measured(),
             metadata_owner=owner(100),
             metadata_slot=0,
         )
@@ -81,12 +105,12 @@ def test_physical_and_commit_growth_are_distinct_no_shared_residency_credit(tmp_
         require_headroom(
             tmp_path,
             lambda: {"physical": HEADROOM_RESERVE + 100 * MIB, "commit": 8 * 1024**3},
-            observe=lambda identity: measured(resident=20 * MIB),
+            observe=lambda identity, **kwargs: measured(resident=20 * MIB),
         )
     result = require_headroom(
         tmp_path,
         lambda: {"physical": HEADROOM_RESERVE + 108 * MIB, "commit": HEADROOM_RESERVE + 68 * MIB},
-        observe=lambda identity: measured(resident=20 * MIB),
+        observe=lambda identity, **kwargs: measured(resident=20 * MIB),
     )
     assert result["uncommitted_bytes"] == 68 * MIB
     assert result["nonresident_allowance_bytes"] == 108 * MIB
@@ -94,7 +118,9 @@ def test_physical_and_commit_growth_are_distinct_no_shared_residency_credit(tmp_
 
 def test_no_private_residency_measurement_gives_zero_credit_without_requiring_new_os(tmp_path):
     admit_records(tmp_path, 1)
-    result = require_headroom(tmp_path, lambda: 8 * 1024**3, observe=lambda identity: measured(resident=0))
+    result = require_headroom(
+        tmp_path, lambda: 8 * 1024**3, observe=lambda identity, **kwargs: measured(resident=0)
+    )
     assert result["uncommitted_bytes"] == 68 * MIB
     assert result["nonresident_allowance_bytes"] == 128 * MIB
 
@@ -171,12 +197,14 @@ def test_available_memory_decline_during_observation_is_not_ignored(tmp_path):
     admit_records(tmp_path, 1)
     available = iter([8 * 1024**3, HEADROOM_RESERVE])
     with pytest.raises(ResourceBusy, match="headroom"):
-        require_headroom(tmp_path, lambda: next(available), observe=lambda identity: measured())
+        require_headroom(tmp_path, lambda: next(available), observe=lambda identity, **kwargs: measured())
 
 
 def test_concurrent_metadata_admission_cannot_spend_same_headroom_twice(tmp_path, monkeypatch):
     monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: HEADROOM_RESERVE + 140 * MIB)
-    monkeypatch.setattr("eplan_mcp.work_capacity.observe_original_memory", lambda identity: measured(0, 0))
+    monkeypatch.setattr(
+        "eplan_mcp.work_capacity.observe_original_memory", lambda identity, **kwargs: measured(0, 0)
+    )
     start = threading.Barrier(2)
     close = threading.Event()
     outcomes = Queue()
@@ -227,7 +255,7 @@ def test_normal_admitted_demand_dispatches_new_body_with_all_classic_positions_h
             "physical": int(4019.93 * MIB) - count * 60 * MIB,
             "commit": int(5425.36 * MIB) - count * 60 * MIB,
         },
-        observe=lambda identity: measured(),
+        observe=lambda identity, **kwargs: measured(),
     )
     with ExitStack() as stack:
         for _ in range(4):
@@ -240,7 +268,9 @@ def test_normal_admitted_demand_dispatches_new_body_with_all_classic_positions_h
 def test_new_metadata_sees_active_work_reservation_then_demoted_capacity(tmp_path, monkeypatch):
     available = HEADROOM_RESERVE + 766 * MIB
     monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: available)
-    monkeypatch.setattr("eplan_mcp.work_capacity.observe_original_memory", lambda identity: measured())
+    monkeypatch.setattr(
+        "eplan_mcp.work_capacity.observe_original_memory", lambda identity, **kwargs: measured()
+    )
     coordinator = Coordinator(tmp_path, timeout=0)
 
     class Budget:
@@ -272,7 +302,9 @@ def test_new_metadata_sees_active_work_reservation_then_demoted_capacity(tmp_pat
 def test_concurrent_metadata_and_work_share_atomic_uncommitted_reservation(tmp_path, monkeypatch):
     available = HEADROOM_RESERVE + 766 * MIB
     monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: available)
-    monkeypatch.setattr("eplan_mcp.work_capacity.observe_original_memory", lambda identity: measured())
+    monkeypatch.setattr(
+        "eplan_mcp.work_capacity.observe_original_memory", lambda identity, **kwargs: measured()
+    )
     coordinator = Coordinator(tmp_path, timeout=2)
     start, close, outcomes = threading.Barrier(2), threading.Event(), Queue()
 
@@ -389,7 +421,7 @@ def test_nineteen_admitted_owners_preserve_unused_budget_and_work_limit(tmp_path
     result = require_headroom(
         tmp_path,
         lambda: HEADROOM_RESERVE + unused,
-        observe=lambda identity: measured(),
+        observe=lambda identity, **kwargs: measured(),
         work_owner=owner(100),
     )
     assert result["metadata_admitted"] == 19 and result["work_admitted"] == 1
@@ -399,7 +431,7 @@ def test_nineteen_admitted_owners_preserve_unused_budget_and_work_limit(tmp_path
         require_headroom(
             tmp_path,
             lambda: 8 * 1024**3,
-            observe=lambda identity: measured(),
+            observe=lambda identity, **kwargs: measured(),
             metadata_owner=owner(119),
             metadata_slot=19,
         )

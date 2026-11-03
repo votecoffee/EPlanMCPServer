@@ -60,7 +60,7 @@ def identity_key(identity):
     return json.dumps(identity, sort_keys=True)
 
 
-def observe_original_memory(identity):
+def observe_original_memory(identity, *, _snapshot=None):
     """Read-only original-generation memory; never adopt, control or open a job."""
     from ctypes import wintypes as w
 
@@ -72,7 +72,12 @@ def observe_original_memory(identity):
         raise ResourceBusy("Unknown metadata owner host")
     from .process_generations import original_generation_present
 
-    if not original_generation_present(identity, driver.host_id):
+    present = (
+        original_generation_present(identity, driver.host_id)
+        if _snapshot is None
+        else original_generation_present(identity, driver.host_id, _snapshot=_snapshot)
+    )
+    if not present:
         return None  # Proven departed generation only; retain its receipt without memory credit.
     try:
         with driver._open(identity["pid"]) as handle:
@@ -142,7 +147,23 @@ def require_headroom(
     Unpublished descendants get no credit, so a changing work tree is conservative.
     This is a sampled headroom gate, not a host-wide physical-memory guarantee.
     """
-    observe = observe or observe_original_memory
+    if observe is None:
+        # One complete fresh snapshot for this admission's historical owners.
+        # It never escapes this call, and the proposed new owner gets its own
+        # fresh snapshot. Matching generations still use retained memory handles.
+        from .process_generations import system_generations
+
+        snapshot = []
+
+        def historical_snapshot():
+            if not snapshot:
+                snapshot.append(system_generations())
+            return snapshot[0]
+
+        def observe(identity):
+            if identity == metadata_owner:
+                return observe_original_memory(identity)
+            return observe_original_memory(identity, _snapshot=historical_snapshot)
     state = Path(state)
     before = memory_values(memory())
     observations, owners, slots = {}, {}, set()
@@ -203,7 +224,7 @@ def require_headroom(
     work_path = state / "new-work-capacity.json"
     if work_path.exists():
         prior = json.loads(work_path.read_bytes())
-        if prior.get("state") != "drained-demoted":
+        if prior.get("state") not in {"drained-demoted", "resource-released-departed-xml-reader"}:
             if prior.get("capacity_contract") != 2 or prior.get("state") not in {"prepared", "running"}:
                 raise ResourceBusy("Unresolved work reservation; preserve uncertainty")
             work = prior
@@ -283,10 +304,13 @@ class WorkLane:
             with self.coordinator.lock("new-work-capacity-policy"):
                 if self.path.exists():
                     previous = json.loads(self.path.read_bytes())
-                    if previous.get("state") != "drained-demoted":
-                        raise ResourceBusy(
-                            "Prior new-work generation is unresolved; preserve receipt, no replay"
-                        )
+                    if previous.get("state") not in {"drained-demoted", "resource-released-departed-xml-reader"}:
+                        from .work_recovery import recover_xml_reader
+
+                        if not recover_xml_reader(self.path):
+                            raise ResourceBusy(
+                                "Prior new-work generation is unresolved; preserve receipt, no replay"
+                            )
                 context = self.coordinator.analysis(1)
                 context.__enter__()
                 try:

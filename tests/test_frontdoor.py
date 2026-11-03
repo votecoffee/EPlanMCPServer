@@ -51,7 +51,7 @@ def test_metadata_leases_do_not_acquire_legacy_or_analysis_slots(tmp_path, monke
     monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: 8 * 1024**3)
     monkeypatch.setattr(
         "eplan_mcp.work_capacity.observe_original_memory",
-        lambda identity: {"private_commit": 32 * 1024**2, "private_resident": 32 * 1024**2},
+        lambda identity, **kwargs: {"private_commit": 32 * 1024**2, "private_resident": 32 * 1024**2},
     )
     coordinator = Coordinator(tmp_path)
     with ExitStack() as stack:
@@ -76,7 +76,7 @@ def test_partial_initialization_releases_only_its_lease(tmp_path, monkeypatch):
     monkeypatch.setattr("eplan_mcp.work_capacity.available_memory", lambda: 8 * 1024**3)
     monkeypatch.setattr(
         "eplan_mcp.work_capacity.observe_original_memory",
-        lambda identity: {"private_commit": 32 * 1024**2, "private_resident": 32 * 1024**2},
+        lambda identity, **kwargs: {"private_commit": 32 * 1024**2, "private_resident": 32 * 1024**2},
     )
     coordinator = Coordinator(tmp_path)
     with pytest.raises(RuntimeError):
