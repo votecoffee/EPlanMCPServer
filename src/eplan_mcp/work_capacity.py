@@ -70,15 +70,19 @@ def observe_original_memory(identity):
     driver = ProcessDriver()
     if identity["host_id"] != driver.host_id:
         raise ResourceBusy("Unknown metadata owner host")
+    from .process_generations import original_generation_present
+
+    if not original_generation_present(identity, driver.host_id):
+        return None  # Proven departed generation only; retain its receipt without memory credit.
     try:
         with driver._open(identity["pid"]) as handle:
-            if not handle.alive():
-                return None
             captured = handle.identity
             if captured["created"] != identity["created"]:
-                return None  # Departed original generation, not ownership of the reused PID.
+                raise ResourceBusy("Metadata generation changed after snapshot; admission refused")
             if captured != identity:
                 raise ResourceBusy("Changed metadata owner image/identity")
+            if not handle.alive():
+                return None
 
             class Counters(ctypes.Structure):
                 _fields_ = [
@@ -124,8 +128,6 @@ def observe_original_memory(identity):
             if handle.identity != captured:
                 raise ResourceBusy("Original metadata generation changed during memory observation")
             return {"private_commit": commit, "private_resident": resident, "resident_method": method}
-    except ProcessLookupError:
-        return None
     except (OSError, ValueError, KeyError) as error:
         raise ResourceBusy("Unknown original metadata memory; admission refused") from error
 

@@ -361,6 +361,9 @@ def test_native_memory_credit_uses_original_generation_and_private_residency_onl
         kernel=SimpleNamespace(K32GetProcessMemoryInfo=query),
     )
     monkeypatch.setattr(windows_resources, "ProcessDriver", lambda: driver)
+    monkeypatch.setattr(
+        "eplan_mcp.process_generations.original_generation_present", lambda *args: mode != "reused"
+    )
     monkeypatch.setitem(
         sys.modules,
         "win32process",
@@ -376,7 +379,7 @@ def test_native_memory_credit_uses_original_generation_and_private_residency_onl
         result = observe_original_memory(original)
         assert result["private_commit"] == 60 * MIB
         assert result["private_resident"] == (0 if mode == "older-os" else 20 * MIB)
-    if mode != "unknown-host":
+    if mode not in {"unknown-host", "reused"}:
         assert calls[-1] == "close-original-query-handle"
 
 

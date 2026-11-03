@@ -72,6 +72,26 @@ resident bytes for remaining physical allowance. OS available memory already
 includes actual usage; future unadmitted slots and legacy usage receive no extra
 charge or credit. The independent 1 GiB physical/commit reserve is unchanged.
 
+Before opening a recorded metadata PID for memory queries, Windows x64 admission
+obtains a fresh complete `NtQuerySystemInformation(SystemProcessInformation)`
+snapshot. It validates the entire linked buffer, allocation/record/thread/name
+bounds, unique PIDs, and the caller's exact creation time. Creation times use
+integer 100 ns values, matching `GetProcessTimes`; names and rounded timestamps
+are never generation evidence. The x64 layout follows the primary
+[phnt structure definition](https://github.com/winsiderss/systeminformer/blob/a7d46637ced3668dae4a3e83f336714afc24e728/phnt/include/ntexapi.h#L3314)
+and Microsoft's [API contract](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation).
+Other architectures or changed/unavailable layouts refuse admission.
+
+Only a validated same-host original identity proven absent or replaced in that
+snapshot receives the existing departed-generation result, with no memory credit.
+The lease stays on disk. A matching generation still requires the original query
+handle's full identity, memory observation, terminal checks and identity recheck.
+A race between snapshot and handle acquisition, inaccessible matching process,
+partial query or unknown observation refuses admission. Each observation, including
+the proposed new owner, obtains a new snapshot; no historical cache is used. This
+does not close native effects, reconcile request journals, adopt a process, or
+establish current lock ownership from historical records.
+
 For nine admitted owners each using 60 MiB private commit/residency, one work
 promotion needs 1252 MiB unused allowance plus the reserve; thirteen need 1524
 MiB plus reserve. These are accounting examples, not live acceptance results.

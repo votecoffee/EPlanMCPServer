@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "26.1030.82431",
-  "display_version": "26.1030.082431",
+  "version": "26.1103.92447",
+  "display_version": "26.1103.092447",
   "files": {
     ".gitattributes": {
       "sha256": "d31f0c193272fb7ef087d9f85da6430f98fca11835aa3c5483a49bdc5c1ad6fb",
@@ -32,16 +32,16 @@
       "bytes": 477
     },
     "README.md": {
-      "sha256": "b031b5e792abf7f347be986da245977ce1e142c83e086b627710a3c36844aac9",
-      "bytes": 22111
+      "sha256": "87937b8c634fbd4af6e127ee357b374af9b90ff3c43e3607ff679b85cfaaf755",
+      "bytes": 22370
     },
     "VERIFICATION.md": {
       "sha256": "51fb78058de7cd9ec71141124a49f99dd5a5caa209a3ac38c6f0f4e116d9d79f",
       "bytes": 4772
     },
     "docs/connection-readiness.md": {
-      "sha256": "2f89025a5f5d73765660cebdfa52914ca6729e05553ac8745b2df2609f2a2893",
-      "bytes": 11128
+      "sha256": "1a811d82ab05a36c1298502a24ec731a610b661ad07bd17cb45fadec8bbcd3ec",
+      "bytes": 12647
     },
     "docs/device-information.md": {
       "sha256": "5e3d552862f90b6ce5b5068ba8d7a47a23a1e4cbac689da953bc0040e0f334b8",
@@ -140,7 +140,7 @@
       "bytes": 533
     },
     "plugins/eplan/.codex-plugin/plugin.json": {
-      "sha256": "b9be4cdc4af9b7b07fed132106488c49d6a30aea70ef643413050977e7abff46",
+      "sha256": "5e74980d9bc20fe01e2644b43fdd777c49b7c8c8e7ab59f585d796c9d81fe1d5",
       "bytes": 1011
     },
     "plugins/eplan/.mcp.json": {
@@ -152,7 +152,7 @@
       "bytes": 23
     },
     "plugins/eplan/plugin.json": {
-      "sha256": "b9be4cdc4af9b7b07fed132106488c49d6a30aea70ef643413050977e7abff46",
+      "sha256": "5e74980d9bc20fe01e2644b43fdd777c49b7c8c8e7ab59f585d796c9d81fe1d5",
       "bytes": 1011
     },
     "plugins/eplan/skills/eplan-analysis/SKILL.md": {
@@ -160,7 +160,7 @@
       "bytes": 1491
     },
     "pyproject.toml": {
-      "sha256": "c713b52bd0530b52f20b37ed2b5330063b1fa87a4742e281f40ea77875d6bfb4",
+      "sha256": "77a10d658472841f2249431ae6d23487459834db0da39c3bd942346bd9d2c594",
       "bytes": 1104
     },
     "requirements-dev-lock.txt": {
@@ -359,6 +359,10 @@
       "sha256": "9e89a76b45abede5798cc2cfbf81fb6b4e4bbd4a8b24df2e31f20b77464dc31e",
       "bytes": 30136
     },
+    "src/eplan_mcp/process_generations.py": {
+      "sha256": "4e3af3db7f1bf0755fae00fe317203eed8d4fb92a843048eb636b06aea43dde3",
+      "bytes": 6508
+    },
     "src/eplan_mcp/references/device-information.md": {
       "sha256": "8be4fc8e31cb856a6154be438854527869fbaa8510ac4879b7d86003f566c226",
       "bytes": 7457
@@ -376,7 +380,7 @@
       "bytes": 5167
     },
     "src/eplan_mcp/release_version.py": {
-      "sha256": "c25685c93e720a61512282923a728b6b221709e27397893b56e9b38d66e00fc4",
+      "sha256": "86330c0b4c626652d0a7b91e56eb6543979cfc3a46cc63bdcda786d734c9b817",
       "bytes": 1442
     },
     "src/eplan_mcp/render.py": {
@@ -420,8 +424,8 @@
       "bytes": 6547
     },
     "src/eplan_mcp/work_capacity.py": {
-      "sha256": "8c4175a1d71d80e25f186361b69ca7b43b095907f9701d29be6c90d700180a47",
-      "bytes": 16530
+      "sha256": "e2ba5af61afb7264f0578db7d437d16865c80e9e8338816b99bc718f52f4a030",
+      "bytes": 16715
     },
     "src/eplan_mcp/worker_launch.py": {
       "sha256": "1e16ff43ab1aa82b174955496b8119dcf7193e348f122d4bcc83a3943ba0259c",
@@ -432,8 +436,8 @@
       "bytes": 3185
     },
     "tests/test_capacity_reservations.py": {
-      "sha256": "fe481445acc60c84aefb00907b7a53e0b05a1c2d0d6f43988f2c65e8b6c586a1",
-      "bytes": 15361
+      "sha256": "728d8de8e66fc7128868e19eecc2cf04a877744d3f91f5e0e7d85d302d07dcfd",
+      "bytes": 15508
     },
     "tests/test_concurrency.py": {
       "sha256": "3d50c235a60284ba617eaf748adc801bab101471c6cdd0944bc319a88551d9a7",
@@ -534,6 +538,10 @@
     "tests/test_plugin_policy.py": {
       "sha256": "99eede1e87cbdbd45c0deeedeafe85ee871992087963f831ba7bfce76bce72bc",
       "bytes": 1691
+    },
+    "tests/test_process_generations.py": {
+      "sha256": "0849ce95355891cec2cbc53d8888107d2b4cc33d4b0deedb28daed8988631cae",
+      "bytes": 8230
     },
     "tests/test_protocol.py": {
       "sha256": "8620e52200de43e9d3a96e7e2b8d8758645fd3d48e9c3b9e6639f28a81a6fb89",

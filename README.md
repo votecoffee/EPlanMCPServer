@@ -2,7 +2,7 @@
 
 Source-preserving EPLAN export, electrical report and drawing analysis for MCP
 
-Standalone Codex plugin, shared Python service and CLI. Version **26.1030.082431**.
+Standalone Codex plugin, shared Python service and CLI. Version **26.1103.092447**.
 The main purpose is to extract device names/descriptions, network addresses, PLC I/O points,
 and the power or compressed-air supplies feeding each device.
 The repository uses `EPlanMCPServer`; the Python distribution uses the normalized package name
@@ -41,7 +41,11 @@ returns only after original workers drain and the same job reads back at one
 actor/128 MiB with sufficient memory margin. Unknown cleanup or memory retains
 the reservation until owner exit. Metadata admission and work share atomic
 admitted-only memory accounting, with a separate 1 GiB headroom reserve; actual
-usage and future unadmitted slots are not charged again. The prepared launcher uses the existing
+usage and future unadmitted slots are not charged again.
+On Windows x64, a fresh complete kernel process-generation snapshot distinguishes
+departed lease owners before memory queries. Reused PIDs receive no memory credit;
+unavailable or ambiguous observations still refuse admission, and lease records are retained.
+The prepared launcher uses the existing
 headless Python interpreter. Validate the
 actual loaded-chat and reconnect demand before publishing a deployment; a small
 pilot does not establish general host availability.
