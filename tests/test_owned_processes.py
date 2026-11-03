@@ -13,6 +13,90 @@ from eplan_mcp import owned_processes as owned
 from eplan_mcp.operation_progress import OperationCancelled
 
 
+def test_slow_cleanup_receipt_leaves_app_observation_available(monkeypatch):
+    entered, release, observed = threading.Event(), threading.Event(), threading.Event()
+    record = {"resource_id": "owned", "framework_resource_id": "claim", "state": "closed"}
+    active = {"owned": (record, None)}
+    saved, errors = [], []
+
+    def completed(resource_id):
+        assert resource_id == "claim"
+        entered.set()
+        assert release.wait(2)
+
+    monkeypatch.setattr(owned, "_active", active)
+    monkeypatch.setattr(owned, "_recent", [])
+    monkeypatch.setattr(owned, "_claims", SimpleNamespace(completed=completed))
+    monkeypatch.setattr(owned, "_persist", lambda value: saved.append(dict(value)))
+
+    def publish():
+        try:
+            owned._publish_cleanup(record)
+        except BaseException as error:
+            errors.append(error)
+
+    def inspect():
+        with owned._guard:
+            assert active["owned"][1] is None  # Closed job can no longer be terminated through a callback.
+            observed.set()
+
+    publisher = threading.Thread(target=publish)
+    observer = threading.Thread(target=inspect)
+    publisher.start()
+    try:
+        assert entered.wait(1)
+        observer.start()
+        assert observed.wait(1), "Ledger publication held the app observation lock"
+        assert active  # Logical cleanup stays pending until publication returns.
+    finally:
+        release.set()
+        publisher.join(2)
+        if observer.ident is not None:
+            observer.join(2)
+    assert not publisher.is_alive() and not observer.is_alive()
+    assert not errors and not active and saved[-1]["state"] == "closed"
+
+
+def test_failed_cleanup_publication_stays_unknown_and_stops_new_launches(monkeypatch):
+    record = {"resource_id": "owned", "framework_resource_id": "claim", "state": "closed"}
+    saved = []
+
+    def failed(resource_id):
+        raise OSError("Uncertain shared receipt publication")
+
+    monkeypatch.setattr(owned, "_active", {"owned": (record, None)})
+    monkeypatch.setattr(owned, "_recent", [])
+    monkeypatch.setattr(owned, "_closing", False)
+    monkeypatch.setattr(owned, "_claims", SimpleNamespace(completed=failed))
+    monkeypatch.setattr(owned, "_persist", lambda value: saved.append(dict(value)))
+    with pytest.raises(ValueError, match="cleanup is unverified"):
+        owned._publish_cleanup(record)
+    assert owned._closing and saved[-1]["state"] == "cleanup_unverified"
+    assert not owned._active  # Kernel drain already happened; unknown publication is retained separately.
+
+
+def test_owner_close_publishes_after_releasing_app_lock(monkeypatch):
+    observed = threading.Event()
+
+    def close():
+        def inspect():
+            with owned._guard:
+                observed.set()
+
+        observer = threading.Thread(target=inspect)
+        observer.start()
+        try:
+            assert observed.wait(1), "Owner-close ledger I/O held the app lock"
+        finally:
+            observer.join(2)
+
+    monkeypatch.setattr(owned, "_active", {})
+    monkeypatch.setattr(owned, "_closing", False)
+    monkeypatch.setattr(owned, "_claims", SimpleNamespace(close=close))
+    owned.close_owned()
+    assert owned._closing and observed.is_set()
+
+
 @pytest.fixture
 def fake_windows(tmp_path, monkeypatch):
     events = []

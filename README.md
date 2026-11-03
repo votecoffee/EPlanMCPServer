@@ -2,7 +2,7 @@
 
 Source-preserving EPLAN export, electrical report and drawing analysis for MCP
 
-Standalone Codex plugin, shared Python service and CLI. Version **26.1103.092447**.
+Standalone Codex plugin, shared Python service and CLI. Version **26.1103.174507**.
 The main purpose is to extract device names/descriptions, network addresses, PLC I/O points,
 and the power or compressed-air supplies feeding each device.
 The repository uses `EPlanMCPServer`; the Python distribution uses the normalized package name
@@ -49,6 +49,12 @@ The prepared launcher uses the existing
 headless Python interpreter. Validate the
 actual loaded-chat and reconnect demand before publishing a deployment; a small
 pilot does not establish general host availability.
+
+Worker teardown releases its owned processes and handles before publishing the
+shared cleanup receipt. Ledger publication and owner-close I/O run outside the app
+observation lock, keeping status and cancellation available during slow storage.
+Pending publication remains visible; a failed receipt stays uncertain and prevents
+new launches rather than silently clearing the resource history.
 
 Packed-source preparation is experimental and opt-in. Its deterministic container,
 logical hash checks, verified source/resource loader and Windows read leases are

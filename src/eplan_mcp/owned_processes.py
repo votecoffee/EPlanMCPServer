@@ -178,7 +178,8 @@ def close_owned():
                 failures.append(error)
             finally:
                 try:
-                    stop()
+                    if stop is not None:
+                        stop()
                 except BaseException as error:
                     record["state"] = "cleanup_unverified"
                     failures.append(error)
@@ -189,10 +190,14 @@ def close_owned():
     deadline = time.monotonic() + 5
     while True:
         with _guard:
-            if not _active:
-                if _claims is not None:
-                    _claims.close()
-                return
+            drained = not _active
+            claims = _claims
+        if drained:
+            # No new launch can enter after _closing. Ledger I/O must not hold
+            # the app lock needed by status, cancellation and worker finalizers.
+            if claims is not None:
+                claims.close()
+            return
         if time.monotonic() >= deadline:
             raise RuntimeError("Owned resource close is unverified; workers have not released their handles")
         time.sleep(0.025)
@@ -436,30 +441,38 @@ def run(
                         job.Close()  # Also enforces kill-on-close if explicit termination failed.
                     except OSError:
                         record["state"] = "cleanup_unverified"
-                try:
-                    if record["state"] == "cleanup_unverified":
-                        _claims.barrier(
-                            record["framework_resource_id"],
-                            "App-owned tree cleanup is unverified; inspect retained app receipts",
-                        )
-                    else:
-                        _claims.completed(record["framework_resource_id"])
-                except BaseException:
-                    record["state"] = "cleanup_unverified"
-                _active.pop(record["resource_id"], None)
-                _recent.append(dict(record))
-                del _recent[:-32]
-                if record["state"] == "cleanup_unverified":
-                    _closing = True
-                try:
-                    _persist(record)
-                except BaseException:
-                    _closing = True
-                    raise
-            if record["state"] == "cleanup_unverified":
-                raise ValueError(
-                    "Owned resource cleanup is unverified; inspect retained records before further work"
-                )
+                # Keep cleanup visible until the shared receipt is published,
+                # but never leave a callback pointing at the now-closed job.
+                _active[record["resource_id"]] = (record, None)
+            _publish_cleanup(record)
+
+
+def _publish_cleanup(record):
+    """Publish after kernel drain/handle disposal, without blocking app observation."""
+    global _closing
+    try:
+        if record["state"] == "cleanup_unverified":
+            _claims.barrier(
+                record["framework_resource_id"],
+                "App-owned tree cleanup is unverified; inspect retained app receipts",
+            )
+        else:
+            _claims.completed(record["framework_resource_id"])
+    except BaseException:
+        record["state"] = "cleanup_unverified"
+    with _guard:
+        _active.pop(record["resource_id"], None)
+        _recent.append(dict(record))
+        del _recent[:-32]
+        if record["state"] == "cleanup_unverified":
+            _closing = True
+        try:
+            _persist(record)
+        except BaseException:
+            _closing = True
+            raise
+    if record["state"] == "cleanup_unverified":
+        raise ValueError("Owned resource cleanup is unverified; inspect retained records before further work")
 
 
 def _wait_empty(api, job):
