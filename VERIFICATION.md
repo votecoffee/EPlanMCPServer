@@ -17,6 +17,11 @@ historical suite. Keep its failures separate from actual installed protocol proo
 
 ## Source-only checks
 
+`tests/test_owned_processes.py` covers wait, process-termination and PyHANDLE-close
+failures without launching real children. Independent cleanup and receipt publication
+must still run, original error chains remain inspectable, and uncertainty fences stay
+closed. A verified teardown must also permit the next owned operation.
+
 `tests/test_work_capacity.py` includes refused monitor-thread startup: preserve the
 original error, restore the caller's cancellation context, prove demotion, then admit
 the next operation. Failed drain, unknown ownership and failed persistence stay fenced.

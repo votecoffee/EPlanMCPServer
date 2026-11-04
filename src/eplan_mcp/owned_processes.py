@@ -392,59 +392,81 @@ def run(
         raise
     finally:
         # Creation/assignment/startup failure still owns its suspended child by handle.
+        failures = _cleanup_worker(
+            record, process, thread, job, duplicates, _winapi, win32event, win32job, win32process
+        )
         try:
-            if record["state"] != "closed":
-                record["cleanup_requested"] = True
-                try:
-                    _persist(record)
-                except BaseException:
-                    record["state"] = "cleanup_unverified"
-            if process is not None and win32event.WaitForSingleObject(process, 0) == win32event.WAIT_TIMEOUT:
-                _winapi.TerminateProcess(process, 1)
-            if job is not None:
-                win32job.TerminateJobObject(job, 1)
-                _wait_empty(win32job, job)
-            if (
-                process is not None
-                and win32event.WaitForSingleObject(process, 5000) == win32event.WAIT_TIMEOUT
-            ):
-                raise ValueError("Owned child handle has not signalled exit")
-            if process is not None:
-                record["terminal_observations"] = []
-                for wait_ms in (0, 25):
-                    raw = win32event.WaitForSingleObject(process, wait_ms)
-                    record["terminal_observations"].append({"timeout_ms": wait_ms, "raw": raw})
-                    if raw == win32event.WAIT_OBJECT_0:
-                        break
-                    if raw != win32event.WAIT_TIMEOUT:
-                        raise ValueError("Invalid original worker terminal observation")
-                if record["terminal_observations"][-1]["raw"] != win32event.WAIT_OBJECT_0:
-                    raise ValueError("Original worker not independently signalled")
-                record["terminal_exit_code"] = win32process.GetExitCodeProcess(process)
-        except BaseException:
-            record["state"] = "cleanup_unverified"
-        finally:
-            for handle in (thread, process):
-                if handle is not None:
-                    try:
-                        _winapi.CloseHandle(handle)
-                    except OSError:
-                        record["state"] = "cleanup_unverified"
-            for handle in duplicates:
-                try:
-                    handle.Close()
-                except OSError:
-                    record["state"] = "cleanup_unverified"
-            with _guard:
-                if job is not None:
-                    try:
-                        job.Close()  # Also enforces kill-on-close if explicit termination failed.
-                    except OSError:
-                        record["state"] = "cleanup_unverified"
-                # Keep cleanup visible until the shared receipt is published,
-                # but never leave a callback pointing at the now-closed job.
-                _active[record["resource_id"]] = (record, None)
             _publish_cleanup(record)
+        except BaseException as error:
+            if failures:
+                raise error from failures[0]
+            raise
+
+
+def _cleanup_worker(record, process, thread, job, duplicates, api, events, jobs, processes):
+    """Attempt each authorized cleanup independently; any failure keeps the fence."""
+    failures = []
+
+    def attempt(phase, action):
+        try:
+            return action()
+        except BaseException as error:
+            failures.append(error)
+            record["state"] = "cleanup_unverified"
+            record.setdefault("cleanup_errors", []).append(
+                {"phase": phase, "type": type(error).__name__, "message": str(error)}
+            )
+            return None
+
+    if record["state"] != "closed":
+        record["cleanup_requested"] = True
+        attempt("persist_cleanup_request", lambda: _persist(record))
+
+    if process is not None:
+
+        def initial_wait():
+            raw = events.WaitForSingleObject(process, 0)
+            if raw not in (events.WAIT_OBJECT_0, events.WAIT_TIMEOUT):
+                raise ValueError("Invalid original worker initial cleanup observation")
+            return raw
+
+        # Failure to observe exit does not revoke our retained creation handle's
+        # authority, including a suspended child that could not join its job.
+        if attempt("initial_process_wait", initial_wait) != events.WAIT_OBJECT_0:
+            attempt("terminate_process", lambda: api.TerminateProcess(process, 1))
+    if job is not None:
+        attempt("terminate_job", lambda: jobs.TerminateJobObject(job, 1))
+        attempt("wait_job_empty", lambda: _wait_empty(jobs, job))
+    if process is not None:
+
+        def observe_terminal():
+            if events.WaitForSingleObject(process, 5000) != events.WAIT_OBJECT_0:
+                raise ValueError("Owned child handle has not signalled exit")
+            record["terminal_observations"] = []
+            for wait_ms in (0, 25):
+                raw = events.WaitForSingleObject(process, wait_ms)
+                record["terminal_observations"].append({"timeout_ms": wait_ms, "raw": raw})
+                if raw == events.WAIT_OBJECT_0:
+                    break
+                if raw != events.WAIT_TIMEOUT:
+                    raise ValueError("Invalid original worker terminal observation")
+            if record["terminal_observations"][-1]["raw"] != events.WAIT_OBJECT_0:
+                raise ValueError("Original worker not independently signalled")
+            record["terminal_exit_code"] = processes.GetExitCodeProcess(process)
+
+        attempt("observe_terminal", observe_terminal)
+    for label, handle in (("thread", thread), ("process", process)):
+        if handle is not None:
+            attempt("close_" + label, lambda: api.CloseHandle(handle))
+    for index, handle in enumerate(duplicates):
+        attempt("close_stdio_" + str(index), handle.Close)
+    with _guard:
+        if job is not None:
+            attempt("close_job", job.Close)
+        # Keep cleanup visible until shared publication, without a callback to a
+        # closed or uncertain job. Failed actions are never automatically replayed.
+        _active[record["resource_id"]] = (record, None)
+    return failures
 
 
 def _publish_cleanup(record):

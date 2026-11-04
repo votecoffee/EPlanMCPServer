@@ -350,3 +350,108 @@ def test_owner_close_attempts_every_owned_tree_despite_one_failure(fake_windows)
         owned.close_owned()
     assert ("second_stopped",) in events
     assert owned._closing
+
+
+@pytest.mark.parametrize("failure", ["wait", "terminate", "duplicate_close"])
+def test_cleanup_failure_does_not_skip_independent_owned_cleanup(fake_windows, monkeypatch, failure):
+    import pywintypes
+
+    values, events, handles, folder = fake_windows
+    # A suspended child whose assignment failed is still ours by creation handle.
+    # All OS objects here are fixture stubs; no native process/job is created.
+    monkeypatch.setattr(owned, "_contain_owner", lambda *args: None)
+    values.fail_assign = True
+    event_api = sys.modules["win32event"]
+    monkeypatch.setattr(event_api, "WAIT_OBJECT_0", 0, raising=False)
+    original_wait = event_api.WaitForSingleObject
+
+    if failure == "wait":
+
+        def fail_wait(process, timeout):
+            if timeout == 0:
+                raise OSError("fixture initial wait failure")
+            return original_wait(process, timeout)
+
+        monkeypatch.setattr(event_api, "WaitForSingleObject", fail_wait)
+    elif failure == "terminate":
+        monkeypatch.setattr(
+            event_api, "WaitForSingleObject", lambda process, timeout: 258 if timeout == 0 else 0
+        )
+
+        def fail_terminate(process, code):
+            events.append(("stop_process_handle", process))
+            raise OSError("fixture process termination failure")
+
+        monkeypatch.setattr(sys.modules["_winapi"], "TerminateProcess", fail_terminate)
+    else:
+        # PyHANDLE.Close raises pywintypes.error, which is not an OSError.
+        original_duplicate = sys.modules["win32api"].DuplicateHandle
+        first = True
+
+        def duplicate(*args):
+            nonlocal first
+            handle = original_duplicate(*args)
+            if first:
+                first = False
+
+                def fail_close():
+                    events.append(("failed_duplicate_close", int(handle)))
+                    raise pywintypes.error(6, "CloseHandle", "fixture duplicate close failure")
+
+                handle.Close = fail_close
+            return handle
+
+        monkeypatch.setattr(sys.modules["win32api"], "DuplicateHandle", duplicate)
+
+    with pytest.raises(ValueError, match="cleanup is unverified") as caught:
+        owned.run(["parser.exe"], timeout=1)
+    if failure in {"wait", "terminate"}:
+        assert any(e[0] == "stop_process_handle" for e in events)
+    assert any(e[0] == "stop_tree" for e in events)
+    assert {e[1] for e in events if e[0] == "close_process_handle"} == {101, 102}
+    closed = {e[2] for e in events if e[0] == "close"}
+    expected = {int(h) for h in handles}
+    failed = {e[1] for e in events if e[0] == "failed_duplicate_close"}
+    assert closed == expected - failed
+    assert ("ledger_barrier",) in events and ("ledger_reconciled",) not in events
+    assert not owned._active and owned._closing
+    record = json.loads(next(folder.glob("*.json")).read_bytes())
+    assert record["state"] == "cleanup_unverified" and record["cleanup_errors"]
+    assert caught.value.__cause__ is not None
+    # The original assignment error remains in the cause/context graph.
+    stack, seen, messages = [caught.value], set(), []
+    while stack:
+        error = stack.pop()
+        if id(error) in seen:
+            continue
+        seen.add(id(error))
+        messages.append(str(error))
+        stack.extend(e for e in (error.__cause__, error.__context__) if e is not None)
+    assert "synthetic assignment refusal" in messages
+    creations = sum(e[0] == "create" for e in events)
+    with pytest.raises(ValueError, match="owner is closing"):
+        owned.run(["no-replay.exe"], timeout=1)
+    assert sum(e[0] == "create" for e in events) == creations
+
+
+def test_verified_assignment_failure_cleanup_admits_next_owned_operation(fake_windows, monkeypatch):
+    values, events, _, folder = fake_windows
+    monkeypatch.setattr(owned, "_contain_owner", lambda *args: None)
+    monkeypatch.setattr(sys.modules["win32event"], "WAIT_OBJECT_0", 0, raising=False)
+    values.fail_assign = True
+    with pytest.raises(OSError, match="synthetic assignment refusal"):
+        owned.run(["first-parser.exe"], timeout=1)
+    assert not owned._active and not owned._closing
+    assert ("ledger_reconciled",) in events and ("ledger_barrier",) not in events
+    assert json.loads(next(folder.glob("*.json")).read_bytes())["state"] == "interrupted_or_failed"
+    values.fail_assign = False
+    monkeypatch.setattr(
+        owned._claims,
+        "ledger",
+        SimpleNamespace(driver=SimpleNamespace(capture_handle=lambda handle, pid: {"pid": pid})),
+        raising=False,
+    )
+    result = owned.run(["next-parser.exe"], timeout=1)
+    assert result.returncode == 0 and result.stdout == b"synthetic output"
+    assert not owned._active and not owned._closing
+    assert sum(e[0] == "ledger_reconciled" for e in events) == 2
