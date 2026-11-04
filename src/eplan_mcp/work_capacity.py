@@ -378,7 +378,9 @@ class WorkLane:
                 return callback()
             finally:
                 stopped.set()
-                if thread is not None:
+                # start() can fail before a monitor exists. Joining that object
+                # would skip context restoration and verified drain/demotion.
+                if thread is not None and thread.ident is not None:
                     thread.join(1)
                 cancel_requested.reset(token)
                 try:

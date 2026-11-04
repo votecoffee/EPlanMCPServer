@@ -159,6 +159,40 @@ def test_operation_failure_can_release_only_after_verified_demotion(tmp_path):
     assert json.loads(work.path.read_bytes())["state"] == "drained-demoted"
 
 
+def test_monitor_start_failure_restores_context_and_releases_verified_capacity(tmp_path, monkeypatch):
+    from eplan_mcp.owned_processes import cancel_requested
+
+    work, backend = lane(tmp_path)
+    parent = threading.Event()
+    token = cancel_requested.set(parent)
+    original_start = threading.Thread.start
+    effects = []
+
+    def fail_monitor_start(thread):
+        if thread.name == "eplan-work-budget":
+            raise RuntimeError("fixture monitor start failure")
+        return original_start(thread)
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(threading.Thread, "start", fail_monitor_start)
+            with pytest.raises(RuntimeError, match="fixture monitor start failure"):
+                work.run("failed-monitor-start", lambda: effects.append("unexpected"))
+        assert effects == []
+        assert cancel_requested.get() is parent
+        assert work.retained is None
+        assert backend.limits == (1, METADATA_PROCESS_BYTES)
+        assert json.loads(work.path.read_bytes())["state"] == "drained-demoted"
+        with work.coordinator.analysis(1):
+            pass
+        assert work.run("next", lambda: "next-useful-result") == "next-useful-result"
+    finally:
+        cancel_requested.reset(token)
+        # Only this fixture's private OS lock, including when testing old code.
+        if work.retained is not None:
+            work.retained.__exit__(None, None, None)
+
+
 def test_monitor_unknown_cancels_but_keeps_work_reservation(tmp_path):
     from eplan_mcp.owned_processes import cancel_requested
 

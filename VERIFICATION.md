@@ -17,6 +17,10 @@ historical suite. Keep its failures separate from actual installed protocol proo
 
 ## Source-only checks
 
+`tests/test_work_capacity.py` includes refused monitor-thread startup: preserve the
+original error, restore the caller's cancellation context, prove demotion, then admit
+the next operation. Failed drain, unknown ownership and failed persistence stay fenced.
+
 `tests/test_stdio_transport.py` checks idle frame reference release, malformed input,
 final frames without a newline, EOF, output context release (including failed flush),
 input context propagation and descriptor restoration. Its explicit garbage
