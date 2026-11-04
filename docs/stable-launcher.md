@@ -3,7 +3,7 @@
 The standalone server, plugin and skill remain app-owned. The
 [CodexMCPBroker](https://github.com/votecoffee/CodexMCPBroker) repository supplies
 the pinned shared Python framework and a separate optional Windows management app.
-There is no universal plugin requirement. SDK 2.3.0 and framework 26.1103.191358 remain pinned.
+There is no universal plugin requirement. SDK 2.3.0 and framework 26.1103.235526 remain pinned.
 
 Use a durable application directory outside the checkout, build output and Codex
 plugin cache. `scripts/stable_install.py` copies the reviewed Windows Python 3.13

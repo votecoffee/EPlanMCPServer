@@ -11,10 +11,10 @@ import zipfile
 from email.parser import Parser
 from pathlib import Path
 
-VERSION = "26.1103.191358"
-FILENAME = "universal_codex_tools-26.1103.191358-py3-none-any.whl"
-SOURCE_COMMIT = "6c76d8a2850fda30e027a73a3dd51665b1bc7739"
-SHA256 = "becc0ced300c0ae7e7b538d58948795b7656abbdb6747bf1726ac184e65c7706"
+VERSION = "26.1103.235526"
+FILENAME = "universal_codex_tools-26.1103.235526-py3-none-any.whl"
+SOURCE_COMMIT = "ee681877a673aeb685cd17a6ab6dc4bf38e22644"
+SHA256 = "05183ce05566b1563069c6fec43fff787d1bee9aed86bc5d9ad37e0c145ada34"
 
 
 def verify(wheel: Path) -> dict:

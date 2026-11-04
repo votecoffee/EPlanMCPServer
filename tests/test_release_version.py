@@ -72,7 +72,7 @@ def test_stamper_keeps_display_padding_and_leaves_dependency_pins_unchanged(tmp_
     assert result["display_version"] == display
     assert result["package_version"] == canonical_timestamp(display)
     project = (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
-    assert "universal-codex-tools==26.1103.191358" in project and "mcp==2.3.0" in project
+    assert "universal-codex-tools==26.1103.235526" in project and "mcp==2.3.0" in project
     assert __version__ != display  # Isolated fixture stamping never changes the active release.
 
 

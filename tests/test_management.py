@@ -39,7 +39,7 @@ def test_cached_reporting_versions_busy_denial_and_clean_stop(tmp_path, monkeypa
         client = ManagementClient(registry)
         row = client.inspect(report.agent.record)
         assert row["plugin_id"] == PLUGIN_ID and row["status"]["state"] == "running"
-        assert row["status"]["versions"]["framework"]["running"] == "26.1103.191358"
+        assert row["status"]["versions"]["framework"]["running"] == "26.1103.235526"
         assert row["status"]["versions"]["sdk"]["running"] == "2.3.0"
         assert row["status"]["versions"]["plugin"]["running"] == PACKAGE_VERSION
         assert all(

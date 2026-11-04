@@ -46,7 +46,7 @@ framework wheel, installs hash-locked dependencies and this source package into
 `.venv`, and creates a default offline configuration only if none exists.
 
 ```powershell
-.\Install.cmd --framework-wheel "C:\Packages\universal_codex_tools-26.1103.191358-py3-none-any.whl" --offline
+.\Install.cmd --framework-wheel "C:\Packages\universal_codex_tools-26.1103.235526-py3-none-any.whl" --offline
 .\.venv\Scripts\python.exe -m eplan_mcp --config .local/config.json serve
 ```
 

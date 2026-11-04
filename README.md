@@ -2,7 +2,7 @@
 
 Source-preserving EPLAN export, electrical report and drawing analysis for MCP
 
-Standalone Codex plugin, shared Python service and CLI. Version **26.1103.233400**.
+Standalone Codex plugin, shared Python service and CLI. Version **26.1104.000800**.
 The main purpose is to extract device names/descriptions, network addresses, PLC I/O points,
 and the power or compressed-air supplies feeding each device.
 The direct stdio frontend releases delivered frame objects and unused output contexts
@@ -125,14 +125,14 @@ The shared framework is a separately supplied local wheel, not fetched from an u
 package with the same name. The installer verifies SHA-256 and every wheel RECORD member:
 
 ```text
-universal_codex_tools-26.1103.191358-py3-none-any.whl
-SHA-256 becc0ced300c0ae7e7b538d58948795b7656abbdb6747bf1726ac184e65c7706
-Source commit 6c76d8a2850fda30e027a73a3dd51665b1bc7739
+universal_codex_tools-26.1103.235526-py3-none-any.whl
+SHA-256 05183ce05566b1563069c6fec43fff787d1bee9aed86bc5d9ad37e0c145ada34
+Source commit ee681877a673aeb685cd17a6ab6dc4bf38e22644
 ```
 
 ```powershell
 .\Install.cmd --help
-.\Install.cmd --framework-wheel "C:\Packages\universal_codex_tools-26.1103.191358-py3-none-any.whl" --root "engineering=C:\Engineering\EPLAN Exports"
+.\Install.cmd --framework-wheel "C:\Packages\universal_codex_tools-26.1103.235526-py3-none-any.whl" --root "engineering=C:\Engineering\EPLAN Exports"
 ```
 
 Dependencies install into `.venv`; roots, caches, receipts, artifacts and plugin bindings stay
@@ -358,7 +358,7 @@ through Skills-over-MCP. [Runtime guidance](docs/runtime-guidance.md) describes 
 publication, stale-reference checks and the separate native host reload boundary.
 
 The direct server and optional app-owned framework host report to the existing Windows MCP Service
-Manager through framework 26.1103.191358. No manager installation or broker registration is performed here.
+Manager through framework 26.1103.235526. No manager installation or broker registration is performed here.
 Status uses cached package/plugin metadata and per-instance activity; availability remains unknown
 without an update source. Restart stays disabled: EPLAN has no surviving process supervisor or
 cross-chat quiescence fence for pending operations and uncertain receipts. New server processes
