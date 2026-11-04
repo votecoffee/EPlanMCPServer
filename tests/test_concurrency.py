@@ -1,3 +1,4 @@
+import asyncio
 import contextlib
 import multiprocessing
 import threading
@@ -221,6 +222,41 @@ async def test_bounded_queue_and_responsive_control_calls():
         finally:
             release.set()
     assert scheduler.status()["active"] == 0
+
+
+@pytest.mark.anyio
+async def test_cancelled_queued_work_never_acquires_resources_or_transaction(tmp_path):
+    scheduler = RequestScheduler(workers=1, queued=1)
+    tx = Transactions(tmp_path, Coordinator(tmp_path))
+    calls = []
+
+    for index in range(3):
+        entered, release = threading.Event(), threading.Event()
+
+        def active():
+            entered.set()
+            assert release.wait(2)
+
+        first = asyncio.create_task(scheduler.run(active))
+        while not entered.is_set():
+            await asyncio.sleep(0.001)
+        request_id = f"cancelled-queued-{index}"
+        queued = asyncio.create_task(
+            scheduler.run(tx.execute, request_id, "xml-read", {}, lambda: calls.append(request_id))
+        )
+        try:
+            while scheduler.status()["queued"] != 1:
+                await asyncio.sleep(0.001)
+            queued.cancel()
+            await asyncio.sleep(0.01)  # Let the real scheduler's cancellation handler signal the thread.
+        finally:
+            release.set()
+        results = await asyncio.gather(first, queued, return_exceptions=True)
+        assert isinstance(results[1], asyncio.CancelledError)
+        assert tx.get(request_id)["state"] == "not_found"
+        assert scheduler.status()["active"] == scheduler.status()["queued"] == 0
+    assert not calls
+    assert await scheduler.run(lambda: "next XML request can run") == "next XML request can run"
 
 
 @pytest.mark.anyio

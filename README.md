@@ -2,7 +2,7 @@
 
 Source-preserving EPLAN export, electrical report and drawing analysis for MCP
 
-Standalone Codex plugin, shared Python service and CLI. Version **26.1103.191719**.
+Standalone Codex plugin, shared Python service and CLI. Version **26.1103.195517**.
 The main purpose is to extract device names/descriptions, network addresses, PLC I/O points,
 and the power or compressed-air supplies feeding each device.
 The repository uses `EPlanMCPServer`; the Python distribution uses the normalized package name
@@ -55,6 +55,8 @@ shared cleanup receipt. Ledger publication and owner-close I/O run outside the a
 observation lock, keeping status and cancellation available during slow storage.
 Pending publication remains visible; a failed receipt stays uncertain and prevents
 new launches rather than silently clearing the resource history.
+Cancelled queued requests are discarded before dispatch, so a disconnected caller
+cannot start a new XML worker or transaction when a queue slot later opens.
 Departed XML-reader capacity can be reclaimed after full private-generation and
 named-owner-job departure checks. Its exact old receipt and unknown read outcome
 are retained; native barriers and other unresolved operations are preserved.

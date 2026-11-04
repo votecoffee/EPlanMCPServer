@@ -218,6 +218,12 @@ class RequestScheduler:
                 self.pending += 1
 
         def invoke():
+            # A cancelled queued request has not started any effects. Do not
+            # acquire its XML/work/transaction resources after the caller left.
+            if cancellation.is_set():
+                from .operation_progress import OperationCancelled
+
+                raise OperationCancelled()
             if not control:
                 with self.guard:
                     self.active += 1
