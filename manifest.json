@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "26.1103.180153",
-  "display_version": "26.1103.180153",
+  "version": "26.1103.191719",
+  "display_version": "26.1103.191719",
   "files": {
     ".gitattributes": {
       "sha256": "d31f0c193272fb7ef087d9f85da6430f98fca11835aa3c5483a49bdc5c1ad6fb",
@@ -32,7 +32,7 @@
       "bytes": 477
     },
     "README.md": {
-      "sha256": "5245c7f4d0000fe5ca3f7e47c342ebd2bbb527cc430e627827c246cf002b3360",
+      "sha256": "1b1c56a6446278cdecc97531dc0e46eeb7c5eddd47d027f900015bc26aa9beeb",
       "bytes": 23024
     },
     "VERIFICATION.md": {
@@ -40,7 +40,7 @@
       "bytes": 4772
     },
     "docs/connection-readiness.md": {
-      "sha256": "8dcc2823d77ec33f828f220bc6bb5fb1201c5b7921511fe7ecd0457cc6c3a2ec",
+      "sha256": "fe3401b8088c3be326b1ad20dd0a6ef6f6fdec5076db5b6b127de9e6f5e7ac1f",
       "bytes": 13084
     },
     "docs/device-information.md": {
@@ -56,7 +56,7 @@
       "bytes": 130
     },
     "docs/implementation.md": {
-      "sha256": "92da650d117485b6ad8f1307bfeef419d7ecec4493a97afbd93465909c3f9860",
+      "sha256": "76cdf53403446ade8557198c5c6d36a865707abf320d916b25b3793dcffaaa0a",
       "bytes": 6879
     },
     "docs/local-readers.md": {
@@ -72,7 +72,7 @@
       "bytes": 2579
     },
     "docs/resource-ownership.md": {
-      "sha256": "0458925ef27057c4366bb21a65f6d8687a12e9d6303b907efb6a6e25de80c97c",
+      "sha256": "8a937fd8652438b5fb67a8f298c9907a78178ced59c619e6206600a1c6088c79",
       "bytes": 9365
     },
     "docs/reviewed-drawing-records.md": {
@@ -84,11 +84,11 @@
       "bytes": 4294
     },
     "docs/service-management.md": {
-      "sha256": "53fe963f800af9b2ee69ffbbdda12bfe389d8cc82f79db0b12c91d5beb071ed5",
+      "sha256": "596a5ecf6b4889e98cab504754ccd007aaf068801197c205bcd2fe75187fc7ee",
       "bytes": 5852
     },
     "docs/stable-launcher.md": {
-      "sha256": "912ac446873c5e583f3c33fe09de6a751d473d422047341f99541d9c2e10e6da",
+      "sha256": "9f8d97c975825805eb5e4ed85548859c0b484465bb3bba1508496a575a234ea9",
       "bytes": 4366
     },
     "examples/config.example.json": {
@@ -140,7 +140,7 @@
       "bytes": 533
     },
     "plugins/eplan/.codex-plugin/plugin.json": {
-      "sha256": "946e07de5bbaa402b12b8832ef00c7bc287e4b95c2ae99acbe9e79280ae78391",
+      "sha256": "2d6447516fe18e4d410ba2aecf969414cefc7a6895b32e2302ac2cd8860f6a29",
       "bytes": 1012
     },
     "plugins/eplan/.mcp.json": {
@@ -152,7 +152,7 @@
       "bytes": 23
     },
     "plugins/eplan/plugin.json": {
-      "sha256": "946e07de5bbaa402b12b8832ef00c7bc287e4b95c2ae99acbe9e79280ae78391",
+      "sha256": "2d6447516fe18e4d410ba2aecf969414cefc7a6895b32e2302ac2cd8860f6a29",
       "bytes": 1012
     },
     "plugins/eplan/skills/eplan-analysis/SKILL.md": {
@@ -160,15 +160,15 @@
       "bytes": 1491
     },
     "pyproject.toml": {
-      "sha256": "1e37657c2a4b8532b89d9c0b882bb153a333e92a0795aa162ce2b9713b241464",
+      "sha256": "1a74d659d142a61ed0e01da7967a1630cccd779a2254834350df43b7e1c69bab",
       "bytes": 1113
     },
     "requirements-dev-lock.txt": {
-      "sha256": "017a775f85d1aa6df38437f83ba3473b81475fa76ca4cea4be0f9a425b37e47c",
+      "sha256": "6d7a5dae9698cad2e878b68a3abec50c0da0377332c4296231ee6ce37dd6ed20",
       "bytes": 74697
     },
     "requirements-lock.txt": {
-      "sha256": "23378ca3a73369263a211307f68e3e1eefe97faabb8d7f9b66f7933075f06e27",
+      "sha256": "784562fcef9b9fd786f78ae647c580a1fa1aed475b0e3868f41314a39dd04610",
       "bytes": 72040
     },
     "schemas/electrical-project.schema.json": {
@@ -180,7 +180,7 @@
       "bytes": 1561
     },
     "scripts/framework_dependency.py": {
-      "sha256": "fee4ac4664e3f57e061ad79bc08b99069de675b027c95de329337787fe9f9b2b",
+      "sha256": "64cc15158c985d91daf3c0882b34bb9875cacbf996430622f4f3392683aae797",
       "bytes": 3729
     },
     "scripts/generate_skill.py": {
@@ -212,7 +212,7 @@
       "bytes": 2935
     },
     "scripts/stable_install.py": {
-      "sha256": "b2aa758f61ee8ce799dd1f323163f4a557ad10757a23a6480a0a4d087671cadf",
+      "sha256": "247276da3971ae9e1997b5f93204bc5bac96dca4aa0af08bbd129f046601443c",
       "bytes": 11139
     },
     "scripts/stable_launcher.py": {
@@ -304,7 +304,7 @@
       "bytes": 2930
     },
     "src/eplan_mcp/framework_host.py": {
-      "sha256": "e3c623ec54f4ba5d0df0b7cbee95612a8dad867b9c752112cfece15d8b7d1546",
+      "sha256": "bcce3f72a50f69506c7dbf02d01539d141dbced074625db185c4ff7705cef638",
       "bytes": 11545
     },
     "src/eplan_mcp/frontdoor.py": {
@@ -380,7 +380,7 @@
       "bytes": 5167
     },
     "src/eplan_mcp/release_version.py": {
-      "sha256": "1ae038737fca87d99dea44712f86e1a607fd313cea3618c9d751db0d92defe08",
+      "sha256": "918ab499b6f9c98723aa8441a605fcc95a1bed3743c418cf98745b9756bc9495",
       "bytes": 1442
     },
     "src/eplan_mcp/render.py": {
@@ -480,7 +480,7 @@
       "bytes": 3406
     },
     "tests/test_framework_dependency.py": {
-      "sha256": "5dbfca75cf1a90b8e0abd0572517eb29f9743e6c85c57ff249289b700706ff49",
+      "sha256": "50adfb6c75b153f9dffd30593a26452ac483edc7fe7f9b511aaea6dbf5a19618",
       "bytes": 3690
     },
     "tests/test_frontdoor.py": {
@@ -512,7 +512,7 @@
       "bytes": 3066
     },
     "tests/test_management.py": {
-      "sha256": "e3db8c1e5874d85e17f76c3d5dca29bc4748af54a2db3385c8c823245d53ef1a",
+      "sha256": "abf9706768872643f5023ad735026e63fb3494a13bd44aa3e2f0edcadf883c90",
       "bytes": 4076
     },
     "tests/test_native_threads.py": {
@@ -552,7 +552,7 @@
       "bytes": 2978
     },
     "tests/test_release_version.py": {
-      "sha256": "1a8497fa0015a0ecc877f173b9d626bd2e89cfc1085c43edb0c1d9f6451d515f",
+      "sha256": "7b9ce1a3862a8aede0923e9bdb4601efdcea677b459e927eacf82845f68445f5",
       "bytes": 4981
     },
     "tests/test_resource_claims.py": {

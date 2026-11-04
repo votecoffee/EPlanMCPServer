@@ -2,7 +2,7 @@
 
 Follow the shared [connection-readiness contract](https://github.com/votecoffee/CodexMCPBroker/blob/main/docs/server-development/connection-readiness.md).
 The framework and optional Windows manager are separate products; this design
-keeps the standalone SDK 2.3.0 server/plugin and framework 26.1103.174507 pins. It does not
+keeps the standalone SDK 2.3.0 server/plugin and framework 26.1103.191358 pins. It does not
 select an optional shared host or TDQS feature.
 
 ## Independent budgets

@@ -55,7 +55,7 @@ mutation. Cleanup uncertainty refuses success and fences further child launches 
 Review the retained resource record together with the app request receipt and source hashes before
 further engineering work. Inaccessible evidence prevents launch; no unjournaled fallback exists.
 
-Framework 26.1103.174507 `ResourceLedger`/`ResourceOwner` are integrated at source level. They use the same
+Framework 26.1103.191358 `ResourceLedger`/`ResourceOwner` are integrated at source level. They use the same
 explicit `EPLAN_MANAGEMENT_REGISTRY` as service reporting, or the framework's default private
 registry. The actual launching supervisor creates its own generation. Before creation the shared
 ledger reserves a private, termination-eligible `offline-worker` claim. Before resume, its host

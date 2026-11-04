@@ -15,7 +15,7 @@ from . import __version__
 from .config import Config, inside
 from .integration import HIGHLIGHT, OFFLINE_WRITES
 
-FRAMEWORK_VERSION = "26.1103.174507"
+FRAMEWORK_VERSION = "26.1103.191358"
 HOST_INSTRUCTIONS = (
     "EPLAN MCP Server app-owned framework host. Use search_tools, then describe_service and "
     "describe_tool for drawing-engine/eplan_get_workflow. Read that tool's current app workflow "

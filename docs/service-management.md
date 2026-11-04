@@ -7,7 +7,7 @@ or vendor bytes change. Optional host/shared-GUI profiles remain separate.
 
 [CodexMCPBroker](https://github.com/votecoffee/CodexMCPBroker) provides the shared Python
 framework and the separate optional Windows MCP Service Manager application. Framework
-26.1103.174507 supplies same-user authenticated loopback reporting. EPLAN does not install the
+26.1103.191358 supplies same-user authenticated loopback reporting. EPLAN does not install the
 manager, select a different plugin route or register a
 Universal Tools broker. Canonical plugin identity is `eplan@eplan-local`; each owning server/host
 process gets a random instance ID. Transient framework workers and proxy clients do not register
@@ -17,7 +17,7 @@ The architecture is the shared app framework plus the independent Windows manage
 its own Codex plugin and native skill. No universal Codex plugin or connection is required,
 installed, composed or used to choose EPLAN installation. The Python distribution/import names
 `universal-codex-tools` and `universal_tools` identify the shared library; they do not imply a
-universal plugin deployment. Framework 26.1103.174507 pins and reviewed wheel bytes are updated in source;
+universal plugin deployment. Framework 26.1103.191358 pins and reviewed wheel bytes are updated in source;
 updating that pin alone does not migrate a running process or independently installed manager.
 
 The direct server reports admitted/queued analysis and control work from its scheduler. The
