@@ -2,7 +2,7 @@
 
 Source-preserving EPLAN export, electrical report and drawing analysis for MCP
 
-Standalone Codex plugin, shared Python service and CLI. Version **26.1104.005500**.
+Standalone Codex plugin, shared Python service and CLI. Version **26.1104.024200**.
 The main purpose is to extract device names/descriptions, network addresses, PLC I/O points,
 and the power or compressed-air supplies feeding each device.
 The direct stdio frontend releases delivered frame objects and unused output contexts
@@ -12,6 +12,8 @@ Work admission returns its slot after verified drain and demotion, including whe
 the budget-monitor thread cannot start; uncertain ownership remains fenced.
 Worker teardown attempts process termination, job drain, handle disposal and receipt
 publication independently; a cleanup error preserves its cause and blocks further work.
+Admission shares one process-inspection driver within each check, while retaining fresh
+generation snapshots, live-owner handle verification and all history/uncertainty gates.
 The repository uses `EPlanMCPServer`; the Python distribution uses the normalized package name
 `eplan-mcp-server` and imports as `eplan_mcp`.
 

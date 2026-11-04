@@ -60,14 +60,14 @@ def identity_key(identity):
     return json.dumps(identity, sort_keys=True)
 
 
-def observe_original_memory(identity, *, _snapshot=None):
+def observe_original_memory(identity, *, _snapshot=None, _driver=None):
     """Read-only original-generation memory; never adopt, control or open a job."""
     from ctypes import wintypes as w
 
     from universal_tools.windows_resources import ProcessDriver
 
     identity_key(identity)
-    driver = ProcessDriver()
+    driver = ProcessDriver() if _driver is None else _driver
     if identity["host_id"] != driver.host_id:
         raise ResourceBusy("Unknown metadata owner host")
     from .process_generations import original_generation_present
@@ -154,6 +154,14 @@ def require_headroom(
         from .process_generations import system_generations
 
         snapshot = []
+        drivers = []
+
+        def observation_driver():
+            if not drivers:
+                from universal_tools.windows_resources import ProcessDriver
+
+                drivers.append(ProcessDriver())
+            return drivers[0]
 
         def historical_snapshot():
             if not snapshot:
@@ -162,8 +170,11 @@ def require_headroom(
 
         def observe(identity):
             if identity == metadata_owner:
-                return observe_original_memory(identity)
-            return observe_original_memory(identity, _snapshot=historical_snapshot)
+                return observe_original_memory(identity, _driver=observation_driver())
+            return observe_original_memory(
+                identity, _snapshot=historical_snapshot, _driver=observation_driver()
+            )
+
     state = Path(state)
     before = memory_values(memory())
     observations, owners, slots = {}, {}, set()
@@ -309,7 +320,10 @@ class WorkLane:
             with self.coordinator.lock("new-work-capacity-policy"):
                 if self.path.exists():
                     previous = json.loads(self.path.read_bytes())
-                    if previous.get("state") not in {"drained-demoted", "resource-released-departed-xml-reader"}:
+                    if previous.get("state") not in {
+                        "drained-demoted",
+                        "resource-released-departed-xml-reader",
+                    }:
                         from .work_recovery import recover_xml_reader
 
                         if not recover_xml_reader(self.path):

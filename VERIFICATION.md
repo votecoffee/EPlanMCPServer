@@ -17,6 +17,10 @@ historical suite. Keep its failures separate from actual installed protocol proo
 
 ## Source-only checks
 
+`tests/test_capacity_reservations.py` verifies that departed history initializes one
+inspection driver per admission, not per row, without opening departed processes or
+mutating evidence. Separate admissions and proposed owners retain fresh snapshot checks.
+
 `tests/test_owned_processes.py` covers wait, process-termination and PyHANDLE-close
 failures without launching real children. Independent cleanup and receipt publication
 must still run, original error chains remain inspectable, and uncertainty fences stay

@@ -1,6 +1,6 @@
 {
   "name": "eplan",
-  "version": "26.1104.5500",
+  "version": "26.1104.24200",
   "description": "Source-preserving EPLAN export and electrical drawing analysis.",
   "author": {
     "name": "votecoffee"

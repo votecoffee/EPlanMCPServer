@@ -18,6 +18,55 @@ def owner(pid):
     return {"host_id": "fixture", "pid": pid, "created": str(pid), "executable": "pythonw.exe"}
 
 
+def test_departed_history_uses_one_driver_per_admission_without_opening_processes(tmp_path, monkeypatch):
+    from universal_tools import windows_resources
+
+    folder = tmp_path / "frontdoor-leases"
+    folder.mkdir()
+    original = {}
+    for index in range(32):
+        path = folder / f"{index}.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "capacity_contract": 2,
+                    "slot": index % 19,
+                    "state": "held",
+                    "owner": {
+                        "host_id": "a" * 64,
+                        "pid": 1000 + index,
+                        "created": str(1000 + index),
+                        "executable": r"C:\fixture\pythonw.exe",
+                    },
+                }
+            )
+        )
+        original[path] = path.read_bytes()
+    created, snapshots = [], []
+
+    class Driver:
+        host_id = "a" * 64
+
+        def __init__(self):
+            created.append(self)
+
+        def _open(self, pid):
+            pytest.fail("Proven-departed generation must never be opened")
+
+    def snapshot():
+        snapshots.append(True)
+        return {}
+
+    monkeypatch.setattr(windows_resources, "ProcessDriver", Driver)
+    monkeypatch.setattr("eplan_mcp.process_generations.system_generations", snapshot)
+    for admission_number in (1, 2):
+        result = require_headroom(tmp_path, lambda: 8 * 1024**3)
+        assert result["metadata_admitted"] == result["work_admitted"] == 0
+        assert len(created) == admission_number
+        assert len(snapshots) == admission_number
+        assert all(path.read_bytes() == data for path, data in original.items())
+
+
 def test_historical_generation_snapshot_is_per_admission_and_new_owner_is_fresh(tmp_path, monkeypatch):
     admit_records(tmp_path, 10)
     snapshots, observations = [], []
@@ -27,12 +76,15 @@ def test_historical_generation_snapshot_is_per_admission_and_new_owner_is_fresh(
         snapshots.append(value)
         return value
 
-    def memory(identity, *, _snapshot=None):
+    def memory(identity, *, _snapshot=None, _driver=None):
         observations.append((identity["pid"], (_snapshot or snapshot)()))
         return measured()
 
     monkeypatch.setattr("eplan_mcp.process_generations.system_generations", snapshot)
     monkeypatch.setattr("eplan_mcp.work_capacity.observe_original_memory", memory)
+    monkeypatch.setattr(
+        "universal_tools.windows_resources.ProcessDriver", lambda: SimpleNamespace(host_id="fixture")
+    )
     for _ in range(2):
         require_headroom(tmp_path, lambda: 8 * 1024**3, metadata_owner=owner(110), metadata_slot=10)
     assert len(snapshots) == 4  # One historical and one new-owner snapshot in each admission.
