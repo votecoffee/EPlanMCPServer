@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "26.1103.195517",
-  "display_version": "26.1103.195517",
+  "version": "26.1103.230300",
+  "display_version": "26.1103.230300",
   "files": {
     ".gitattributes": {
       "sha256": "d31f0c193272fb7ef087d9f85da6430f98fca11835aa3c5483a49bdc5c1ad6fb",
@@ -32,12 +32,12 @@
       "bytes": 477
     },
     "README.md": {
-      "sha256": "78b6ccdb3422d11541ee148c25454a268046106e00a7be28e0135eab0936767b",
-      "bytes": 23182
+      "sha256": "f2112b874dc090aff27ac9b4cee04d43e7298096084eaaf0803bad4bdf66d4cb",
+      "bytes": 23349
     },
     "VERIFICATION.md": {
-      "sha256": "51fb78058de7cd9ec71141124a49f99dd5a5caa209a3ac38c6f0f4e116d9d79f",
-      "bytes": 4772
+      "sha256": "c821b5a06b8667cff6460fa7df3d67eae4c748df9eb6495b4694f5940a8d4d3d",
+      "bytes": 5121
     },
     "docs/connection-readiness.md": {
       "sha256": "fe3401b8088c3be326b1ad20dd0a6ef6f6fdec5076db5b6b127de9e6f5e7ac1f",
@@ -140,7 +140,7 @@
       "bytes": 533
     },
     "plugins/eplan/.codex-plugin/plugin.json": {
-      "sha256": "862c4c0026187c7f68d407968e67fd76cd650fd3a420f2980bf31f863f8538fa",
+      "sha256": "79b7b6e1ce908ef7b7d35e4c9cf6e5a647870acb8e2d4eb6324d79a1ca3960f8",
       "bytes": 1012
     },
     "plugins/eplan/.mcp.json": {
@@ -152,7 +152,7 @@
       "bytes": 23
     },
     "plugins/eplan/plugin.json": {
-      "sha256": "862c4c0026187c7f68d407968e67fd76cd650fd3a420f2980bf31f863f8538fa",
+      "sha256": "79b7b6e1ce908ef7b7d35e4c9cf6e5a647870acb8e2d4eb6324d79a1ca3960f8",
       "bytes": 1012
     },
     "plugins/eplan/skills/eplan-analysis/SKILL.md": {
@@ -160,7 +160,7 @@
       "bytes": 1491
     },
     "pyproject.toml": {
-      "sha256": "593cd42149f452a2d5634fc7ef02425c27783e56cafd7601700e9b01a4928673",
+      "sha256": "09661b1a02000d06387bf23b5c3f4b459fa799b9e92b6ea19b57d752a4bcfa6f",
       "bytes": 1113
     },
     "requirements-dev-lock.txt": {
@@ -308,7 +308,7 @@
       "bytes": 11545
     },
     "src/eplan_mcp/frontdoor.py": {
-      "sha256": "96134dc60491643a02af47d20f707327514892c71633dd5a31cedb87b0d23668",
+      "sha256": "a8b568d9380c6cc28d271a61448eb0c6d135202b9782af85903629bfbd3f4860",
       "bytes": 13619
     },
     "src/eplan_mcp/guidance.py": {
@@ -380,7 +380,7 @@
       "bytes": 5167
     },
     "src/eplan_mcp/release_version.py": {
-      "sha256": "8c9eafb806bfbeac79c0e6951f7e4dd8769d6e8c66293214b72bfd831d775fd4",
+      "sha256": "dd7f53aee11770c4f5e239c45eb742d2685bab601034109c231af4bd47777e07",
       "bytes": 1442
     },
     "src/eplan_mcp/render.py": {
@@ -414,6 +414,10 @@
     "src/eplan_mcp/service.py": {
       "sha256": "e2bc0385d1db6db79686171dc7f7ea0849b00e565d3ca4f4251ba1a1c9597027",
       "bytes": 25229
+    },
+    "src/eplan_mcp/stdio_transport.py": {
+      "sha256": "21266d3776c48154af5a972ee3062443ef3a3379daabe23de99734bcda5c0f51",
+      "bytes": 3342
     },
     "src/eplan_mcp/tool_catalog.json": {
       "sha256": "2342e12358cffdc277cc93172a1d08692380905685b79eb347d1a1849936c07e",
@@ -566,6 +570,10 @@
     "tests/test_stable_launcher.py": {
       "sha256": "bdba6c8ca364d14a2caf0105fc1a292b07913d72632beb2e434e1cc4e7b559ed",
       "bytes": 5227
+    },
+    "tests/test_stdio_transport.py": {
+      "sha256": "6e8d301d05386a384c39649bc13deeea9423730f3dc436fd3a23539678327213",
+      "bytes": 6123
     },
     "tests/test_toml_publication.py": {
       "sha256": "2d0a7b800e17d0d0b906b2f66f5474ab3b3a93ae7441088dd9d6cc4c4ea0a877",

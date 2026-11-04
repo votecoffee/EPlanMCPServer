@@ -18,7 +18,6 @@ from mcp.server.caching import CacheHint
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.server.mcpserver.tools import Tool
 from mcp.types import CallToolResult, ToolAnnotations
-from universal_tools.extensions import ExtensionServer
 
 from . import EXTRACTION_VERSION, __package_version__, __version__
 from .admission import (
@@ -38,6 +37,7 @@ from .json_state import atomic_json
 from .native_threads import status as native_thread_status
 from .owned_processes import bind_evidence, contain_frontdoor, snapshot
 from .owned_processes import run as owned_run
+from .stdio_transport import StdioExtensionServer
 from .transactions import Transactions
 from .worker_launch import worker_command
 
@@ -265,7 +265,7 @@ def create_frontdoor(config, config_path):
         tool.parameters = row["inputSchema"]
         tools.append(tool)
 
-    server = ExtensionServer(
+    server = StdioExtensionServer(
         "EPLAN MCP Server",
         version=__version__,
         instructions=WORKFLOW,

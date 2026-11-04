@@ -17,6 +17,11 @@ historical suite. Keep its failures separate from actual installed protocol proo
 
 ## Source-only checks
 
+`tests/test_stdio_transport.py` checks idle frame reference release, malformed input,
+final frames without a newline, EOF and descriptor restoration. Its explicit garbage
+collection measures reachability in fixtures; production transport does not force GC.
+The app adapter reuses the pinned SDK's descriptor claims without patching global modules.
+
 Run from a development environment with the reviewed framework wheel and test tools:
 
 ```powershell
