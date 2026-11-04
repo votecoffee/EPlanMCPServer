@@ -68,6 +68,9 @@ async def stdio_server(stdin=None, stdout=None):
                         try:
                             await _write_message(message, stdout)
                         finally:
+                            # Serialization does not use the sender's context.
+                            # Input contexts remain intact for SDK dispatch.
+                            writer_reader.last_context = None
                             del message
             except anyio.ClosedResourceError:
                 await anyio.lowlevel.checkpoint()

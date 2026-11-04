@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import gc
 import io
 import os
@@ -83,9 +84,19 @@ async def idle_probe(provider):
                 return value
 
         outgoing = SessionMessage(Response(jsonrpc="2.0", id=1, result={"data": "y" * (2 * 1024**2)}))
+
+        class Payload:
+            def __init__(self):
+                self.data = bytearray(8 * 1024**2)
+
+        payload = Payload()
+        context_payload = weakref.ref(payload)
+        variable = contextvars.ContextVar("output_fixture_payload")
+        token = variable.set(payload)
         outbound = weakref.ref(outgoing)
         await writer.send(outgoing)
-        del outgoing
+        variable.reset(token)
+        del outgoing, payload, token
         await stdout.flushed.wait()
         await settle()
         result = {
@@ -93,6 +104,7 @@ async def idle_probe(provider):
             "outbound_released": outbound() is None,
             "raw_line_released": raw_line() is None,
             "serialized_released": bool(serialized) and serialized[0]() is None,
+            "output_context_payload_released": context_payload() is None,
             "flushed_bytes": stdout.bytes_written,
         }
         # Keep stdin open during measurement; no next frame is required to release.
@@ -105,6 +117,7 @@ def test_idle_frames_released_without_next_message():
     result = asyncio.run(asyncio.wait_for(idle_probe(stdio_transport.stdio_server), 10))
     assert result["inbound_released"] and result["outbound_released"]
     assert result["raw_line_released"] and result["serialized_released"]
+    assert result["output_context_payload_released"]
     assert result["flushed_bytes"] > 2 * 1024**2
 
 
@@ -185,3 +198,61 @@ def test_partial_os_pipe_frame_and_final_unterminated_frame():
             await stdin.aclose()
 
     asyncio.run(asyncio.wait_for(run(), 10))
+
+
+def test_input_sender_context_remains_available():
+    async def run():
+        variable = contextvars.ContextVar("input_fixture")
+        token = variable.set("handler needs this context")
+        stdin = Input()
+        try:
+            async with stdio_transport.stdio_server(stdin, Output()) as (reader, writer):
+                await stdin.put('{"jsonrpc":"2.0","method":"fixture"}\n')
+                await reader.receive()
+                assert reader.last_context.get(variable) == "handler needs this context"
+                await stdin.put(None)
+                await writer.aclose()
+        finally:
+            variable.reset(token)
+
+    asyncio.run(asyncio.wait_for(run(), 10))
+
+
+def test_failed_flush_releases_unused_output_context(monkeypatch):
+    receivers = []
+    original = stdio_transport.create_context_streams
+
+    class Streams:
+        def __class_getitem__(cls, item):
+            def create(size):
+                send, receive = original[item](size)
+                receivers.append(receive)
+                return send, receive
+
+            return create
+
+    monkeypatch.setattr(stdio_transport, "create_context_streams", Streams)
+
+    async def run():
+        stdin = Input()
+
+        class BrokenOutput(Output):
+            async def flush(self):
+                await stdin.put(None)
+                raise OSError("fixture flush failure")
+
+        variable = contextvars.ContextVar("failed_output_fixture")
+        async with stdio_transport.stdio_server(stdin, BrokenOutput()) as (_, writer):
+            token = variable.set(object())
+            try:
+                await writer.send(SessionMessage(types.JSONRPCResponse(jsonrpc="2.0", id=1, result={})))
+            finally:
+                variable.reset(token)
+            await asyncio.sleep(1)
+
+    import pytest
+
+    with pytest.raises(ExceptionGroup, match="TaskGroup"):
+        asyncio.run(asyncio.wait_for(run(), 10))
+    assert len(receivers) == 2
+    assert receivers[1].last_context is None
