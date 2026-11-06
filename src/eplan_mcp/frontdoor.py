@@ -68,6 +68,7 @@ class Frontdoor:
         self.catalog = json.loads(Path(__file__).with_name("tool_catalog.json").read_bytes())
         self.tools = {t["name"]: t for t in self.catalog["tools"]}
         self.work = None
+        self.idle = None
         (config.state / "analysis-calls").mkdir(exist_ok=True)
 
     def status(self):
@@ -126,7 +127,9 @@ class Frontdoor:
         return {
             "metadata_frontdoors_per_state": METADATA_FRONTDOORS,
             "reserved_legacy_frontdoors": LEGACY_RESERVED_FRONTDOORS,
-            "new_work_lane": self.work.status() if self.work else {"bound": False},
+            "new_work_lane": (self.idle.work_status() if self.idle else self.work.status())
+            if self.work
+            else {"bound": False},
             "metadata_process_private_commit_bytes": METADATA_PROCESS_BYTES,
             "analysis_operations_per_state": min(ANALYSIS_OPERATIONS, self.config.max_concurrent_requests),
             "parser_workers_per_state": self.config.max_worker_processes,
@@ -191,7 +194,7 @@ class Frontdoor:
             return {
                 **self.scheduler.status(),
                 "admission": self.admission(),
-                "resource_ownership": snapshot(),
+                "resource_ownership": self.idle.ownership() if self.idle else snapshot(),
                 "operation_observations": {
                     "scope": "This frontdoor; backend stage status is returned on completion; no durable job survival"
                 },
@@ -306,6 +309,9 @@ def serve(config, config_path):
         from .work_capacity import WorkLane
 
         server.eplan_frontdoor.work = WorkLane(config.state, coordinator, frontdoor_budget())
+        from .idle_checkpoint import IdleCheckpoint
+
+        server.eplan_frontdoor.idle = IdleCheckpoint.configure(server.eplan_frontdoor)
         with Reporting(
             config.state,
             server.eplan_scheduler.status,

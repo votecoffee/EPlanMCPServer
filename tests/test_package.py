@@ -1,12 +1,12 @@
 import pytest
 
-from scripts.package import ROOT_FILES, selected_files
+from scripts.package import NATIVE_FILES, ROOT_FILES, selected_files
 
 
 def minimal_repo(tmp_path):
     repo = tmp_path / "app"
     repo.mkdir()
-    for name in ROOT_FILES:
+    for name in (*ROOT_FILES, *NATIVE_FILES):
         path = repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("public fixture", encoding="utf-8")
@@ -33,6 +33,7 @@ def test_package_excludes_private_material_inside_public_folders(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("private sentinel", encoding="utf-8")
     selected = {p.relative_to(repo).as_posix() for p in selected_files(repo)}
+    assert set(NATIVE_FILES) <= selected
     assert "docs/guide.md" in selected
     assert "examples/synthetic/report.json" in selected
     assert not any("private sentinel" in p.read_text(encoding="utf-8") for p in selected_files(repo))

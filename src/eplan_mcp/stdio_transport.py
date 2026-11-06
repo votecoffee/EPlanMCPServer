@@ -4,6 +4,7 @@ Descriptor claims and restoration remain owned by the pinned SDK. Keep this
 adapter narrow: no global patching and no changes to framing or stream ownership.
 """
 
+import json
 import sys
 from contextlib import asynccontextmanager
 
@@ -16,12 +17,25 @@ from mcp.shared.message import SessionMessage
 from universal_tools.extensions import ExtensionServer
 
 
-async def _deliver_line(line, writer):
+async def _deliver_line(line, writer, idle=None, output=None, output_guard=None):
     try:
         message = types.jsonrpc_message_adapter.validate_json(line, by_name=False)
     except Exception as error:
+        if idle is not None:
+            idle.blocked = True
         await writer.send(error)
         return
+    if idle is not None:
+        root = getattr(message, "root", message)
+        if getattr(root, "method", None) == "_eplan/idle" and getattr(root, "id", None) == idle.nonce:
+            if getattr(root, "params", None) != {"nonce": idle.nonce}:
+                raise RuntimeError("Invalid private idle fence")
+            answer = {"jsonrpc": "2.0", "id": idle.nonce, "result": idle.check()}
+            async with output_guard:
+                await output.write(json.dumps(answer, separators=(",", ":")) + "\n")
+                await output.flush()
+            return
+        idle.received(root)
     await writer.send(SessionMessage(message))
 
 
@@ -32,7 +46,7 @@ async def _write_message(message, stdout):
 
 
 @asynccontextmanager
-async def stdio_server(stdin=None, stdout=None):
+async def stdio_server(stdin=None, stdout=None, *, idle=None):
     restore_stdin = restore_stdout = None
     try:
         if not stdin:
@@ -47,6 +61,8 @@ async def stdio_server(stdin=None, stdout=None):
         reader_writer, reader = create_context_streams[SessionMessage | Exception](0)
         writer, writer_reader = create_context_streams[SessionMessage](0)
 
+        output_guard = anyio.Lock() if idle is not None else None
+
         async def stdin_reader():
             try:
                 async with reader_writer:
@@ -55,7 +71,7 @@ async def stdio_server(stdin=None, stdout=None):
                         try:
                             if not line:
                                 break
-                            await _deliver_line(line, reader_writer)
+                            await _deliver_line(line, reader_writer, idle, stdout, output_guard)
                         finally:
                             del line
             except anyio.ClosedResourceError:
@@ -66,7 +82,18 @@ async def stdio_server(stdin=None, stdout=None):
                 async with writer_reader:
                     async for message in writer_reader:
                         try:
-                            await _write_message(message, stdout)
+                            if idle is None:
+                                await _write_message(message, stdout)
+                            else:
+                                idle.sending += 1
+                                flushed = False
+                                try:
+                                    async with output_guard:
+                                        await _write_message(message, stdout)
+                                    flushed = True
+                                finally:
+                                    idle.sending -= 1
+                                    idle.output(getattr(message.message, "root", message.message), flushed)
                         finally:
                             # Serialization does not use the sender's context.
                             # Input contexts remain intact for SDK dispatch.
@@ -88,7 +115,10 @@ async def stdio_server(stdin=None, stdout=None):
 
 class StdioExtensionServer(ExtensionServer):
     async def run_stdio_async(self):
-        async with stdio_server() as (reader, writer):
+        async with stdio_server(idle=getattr(getattr(self, "eplan_frontdoor", None), "idle", None)) as (
+            reader,
+            writer,
+        ):
             await self._lowlevel_server.run(
                 reader, writer, self._lowlevel_server.create_initialization_options()
             )

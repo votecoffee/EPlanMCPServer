@@ -22,6 +22,19 @@ ROOT_FILES = (
     "NOTICE.md",
 )
 
+NATIVE_FILES = tuple(
+    f"native/EplanRelay/{name}"
+    for name in (
+        "Binding.cs",
+        "Discovery.cs",
+        "IdleXmlRelay.cs",
+        "Relay.cs",
+        "SharedMetadataLease.cs",
+        "EplanRelay.exe.config",
+        "README.md",
+    )
+)
+
 PRIVATE_DIRECTORIES = {".local", ".venv", "private", "work", "outputs", "__pycache__"}
 
 
@@ -33,6 +46,7 @@ def selected_files(repo):
     files = [repo / name for name in ROOT_FILES]
     for folder in ("src", "scripts", "tests"):
         files.extend((repo / folder).rglob("*.py"))
+    files.extend(repo / name for name in NATIVE_FILES)
     files.extend((repo / "src/eplan_mcp/references").glob("*.md"))
     files.append(repo / "src/eplan_mcp/tool_catalog.json")
     files.extend(
