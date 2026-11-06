@@ -7,7 +7,7 @@ import pytest
 
 from eplan_mcp.admission import METADATA_PROCESS_BYTES, OWNER_TREE_BYTES, OWNER_TREE_PROCESSES
 from eplan_mcp.coordination import Coordinator, ResourceBusy
-from eplan_mcp.owner_budget import MARGIN, NativeOwnerBackend, OwnerBudget
+from eplan_mcp.owner_budget import MARGIN, NativeOwnerBackend, OriginalWorkerNotDrained, OwnerBudget
 from eplan_mcp.work_capacity import HEADROOM_RESERVE, WorkLane
 
 
@@ -328,7 +328,8 @@ def test_native_accounting_gap_and_closed_job_are_never_treated_as_idle():
 @pytest.mark.parametrize(
     "waits,passes", [([0], True), ([258, 0], True), ([258, 258], False), ([0xFFFFFFFF], False)]
 )
-def test_original_worker_terminal_waits_and_exit_code_precede_handle_close(waits, passes):
+def test_original_worker_terminal_waits_and_exit_code_precede_handle_close(waits, passes, monkeypatch):
+    monkeypatch.setattr("eplan_mcp.owner_budget.time.monotonic", lambda: 0.0)
     backend, opened, events, _ = native_fixture()
     worker = opened[101]
     backend.handles[101], backend.pins[101] = (worker, worker.identity), worker.handle
@@ -337,7 +338,12 @@ def test_original_worker_terminal_waits_and_exit_code_precede_handle_close(waits
     def wait(handle, timeout):
         assert not worker.closed
         events.append(("wait", timeout))
-        return next(results)
+        observed = next(results)
+        # A worker can leave the job's member list before its original handle
+        # signals. This control would still time out under the former 25 ms wait.
+        if timeout and observed == 0 and timeout < 90:
+            return 258
+        return observed
 
     def exit_code(handle):
         assert not worker.closed
@@ -356,4 +362,29 @@ def test_original_worker_terminal_waits_and_exit_code_precede_handle_close(waits
             backend.finish_workers()
         assert not worker.closed and backend.retired == 0
     assert ("wait", 0) in events
-    assert (("wait", 25) in events) == (len(waits) > 1)
+    assert (("wait", 500) in events) == (len(waits) > 1)
+
+
+def test_worker_signalling_uses_one_shared_deadline_and_keeps_original_handles(monkeypatch):
+    backend, opened, _, _ = native_fixture()
+    for pid in (101, 102):
+        backend.handles[pid] = (opened[pid], opened[pid].identity)
+        backend.pins[pid] = opened[pid].handle
+    clock = [0.0]
+    waits = []
+
+    def wait(handle, timeout):
+        waits.append((handle, timeout))
+        if handle == 101 and timeout:
+            clock[0] = 0.5  # Terminal at the shared grace boundary.
+            return 0
+        return 258
+
+    monkeypatch.setattr("eplan_mcp.owner_budget.time.monotonic", lambda: clock[0])
+    backend.driver.kernel.WaitForSingleObject = wait
+    backend.processes.GetExitCodeProcess = lambda handle: 0
+    with pytest.raises(OriginalWorkerNotDrained) as failed:
+        backend.finish_workers()
+    assert waits == [(101, 0), (101, 500), (102, 0)]
+    assert [row["identity"]["pid"] for row in failed.value.observations] == [101, 102]
+    assert backend.retired == 0 and not any(opened[pid].closed for pid in (101, 102))

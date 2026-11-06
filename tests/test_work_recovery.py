@@ -1,9 +1,17 @@
+import hashlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from eplan_mcp.work_recovery import RELEASED, recover_xml_reader
+from eplan_mcp.coordination import ResourceBusy
+from eplan_mcp.work_recovery import (
+    RELEASED,
+    apply_retained_xml_release,
+    plan_retained_xml_release,
+    recover_xml_reader,
+)
 
 
 def fixture(tmp_path, monkeypatch):
@@ -62,8 +70,6 @@ def test_departed_readonly_owner_releases_resource_but_keeps_exact_unknown_resul
     recovered = json.loads(path.read_bytes())
     assert recovered["state"] == RELEASED
     assert recovered["operation_outcome"] == "unknown; no success or replay asserted"
-    from pathlib import Path
-
     assert Path(recovered["resource_release"]["archive"]).read_bytes() == raw
     assert len(recovered["resource_release"]["departed_identities"]) == 3
 
@@ -117,3 +123,30 @@ def test_live_private_members_native_and_unknown_barriers_are_preserved(tmp_path
     assert not recover_xml_reader(path, ledger=ledger, job_absent=lambda name: mode != "job-present")
     assert path.read_bytes() == raw
     assert not (tmp_path / "work-history").exists()
+
+
+def test_explicit_failed_xml_demotion_requires_exact_fresh_plan(tmp_path, monkeypatch):
+    path, _, row, evidence, proof, claim, ledger = fixture(tmp_path, monkeypatch)
+    row.update(state="retained-undemoted", error="Original worker not drained", monitor_failures=[])
+    path.write_text(json.dumps(row, indent=2))
+    raw = path.read_bytes()
+    proof.update(state="closed", terminal_exit_code=0, terminal_observations=[{"raw": 0}])
+    evidence.write_text(json.dumps(proof))
+    claim.state = "released"
+    monkeypatch.setattr("eplan_mcp.resource_claims.owner_job_absent", lambda name: True)
+    assert not recover_xml_reader(path, ledger=ledger)
+    plan = plan_retained_xml_release(
+        path, generation=row["generation"], sha256=hashlib.sha256(raw).hexdigest(), ledger=ledger
+    )
+    assert path.read_bytes() == raw and not (tmp_path / "work-history").exists()
+    claim.revision = "changed"
+    with pytest.raises(ResourceBusy, match="plan changed"):
+        apply_retained_xml_release(path, plan, ledger=ledger)
+    assert path.read_bytes() == raw
+    claim.revision = "r1"
+    apply_retained_xml_release(path, plan, ledger=ledger)
+    result = json.loads(path.read_bytes())
+    assert result["state"] == RELEASED and result["operation_outcome"].startswith("unknown")
+    assert Path(result["resource_release"]["archive"]).read_bytes() == raw
+    with pytest.raises(ResourceBusy, match="preimage"):
+        apply_retained_xml_release(path, plan, ledger=ledger)

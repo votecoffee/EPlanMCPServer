@@ -408,6 +408,10 @@ class WorkLane:
                         self.retained.__exit__(None, None, None)
                         self.retained = None
                 except BaseException as error:
+                    from .owner_budget import OriginalWorkerNotDrained
+
+                    if isinstance(error, OriginalWorkerNotDrained):
+                        self.record["original_worker_observations"] = error.observations
                     self.record.update(
                         state="retained-undemoted",
                         error=str(error),

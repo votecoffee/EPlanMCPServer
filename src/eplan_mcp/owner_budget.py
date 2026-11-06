@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 import ctypes
+import math
 import os
 import threading
+import time
 from ctypes import wintypes as w
 
 from .admission import METADATA_PROCESS_BYTES, OWNER_TREE_BYTES, OWNER_TREE_PROCESSES
 
 MARGIN = 8 * 1024**2
+WORKER_SIGNAL_GRACE_SECONDS = 0.5
+
+
+class OriginalWorkerNotDrained(ValueError):
+    def __init__(self, observations):
+        super().__init__("Original worker not drained")
+        self.observations = observations
 
 
 class OwnerBudget:
@@ -215,26 +224,33 @@ class NativeOwnerBackend:
 
     def finish_workers(self):
         rows = []
-        for pid, (handle, identity) in list(self.handles.items()):
+        ready = []
+        deadline = time.monotonic() + WORKER_SIGNAL_GRACE_SECONDS
+        wait = self.driver.kernel.WaitForSingleObject
+        for pid, (handle, identity) in self.handles.items():
             if pid == self.root_identity["pid"]:
                 continue
+            if int(handle.handle) != self.pins[pid]:
+                raise ValueError("Original worker handle changed")
             results = []
-            for timeout in (0, 25):
-                raw = self.driver.kernel.WaitForSingleObject(handle.handle, timeout)
-                results.append({"timeout_ms": timeout, "raw": raw})
-                if raw == 0:
-                    break
-                if raw != 258:
-                    raise ValueError("Invalid original worker terminal observation")
-            if results[-1]["raw"] != 0:
-                raise ValueError("Original worker not drained")
-            rows.append(
-                {
-                    "identity": identity,
-                    "terminal": results,
-                    "exit_code": self.processes.GetExitCodeProcess(handle.handle),
-                }
-            )
+            raw = wait(handle.handle, 0)
+            results.append({"timeout_ms": 0, "raw": raw})
+            if raw == 258:
+                remaining_ms = max(0, math.ceil((deadline - time.monotonic()) * 1000))
+                if remaining_ms:
+                    raw = wait(handle.handle, remaining_ms)
+                    results.append({"timeout_ms": remaining_ms, "raw": raw})
+            row = {"identity": identity, "terminal": results}
+            rows.append(row)
+            if raw == 258:
+                # Retain the entire original handle set if the shared deadline
+                # expired, even when earlier members already signalled.
+                raise OriginalWorkerNotDrained(rows)
+            if raw != 0:
+                raise ValueError("Invalid original worker terminal observation")
+            row["exit_code"] = self.processes.GetExitCodeProcess(handle.handle)
+            ready.append((pid, handle))
+        for pid, handle in ready:
             handle.close()
             del self.handles[pid]
             del self.pins[pid]
