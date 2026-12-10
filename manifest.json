@@ -32,8 +32,8 @@
       "bytes": 477
     },
     "README.md": {
-      "sha256": "3318ca6ac18536f252e3beafb126f0e12c402d67a4814ab0ac24e33d45c51317",
-      "bytes": 53057
+      "sha256": "96f715648a63305fb1852276de1fba1fce76ca9d2b62c3debee24852db1d2cd0",
+      "bytes": 53054
     },
     "VERIFICATION.md": {
       "sha256": "303510628bc7d2d185c73cfd2146630cbfd1c82d5d04e6c8e524b38f1543a705",
@@ -236,8 +236,8 @@
       "bytes": 3578
     },
     "scripts/build_viewer.py": {
-      "sha256": "ea66d1108b591ed4cba83e3d125acbbae59345e04c5204aa056eba7a7f682acf",
-      "bytes": 2932
+      "sha256": "a153e53ca70ec34b32b93cda74c3b8789e5c60255303d876967aa1d837890205",
+      "bytes": 2843
     },
     "scripts/configure.py": {
       "sha256": "fb700d72252d7bf41399af01b75d6ae241907c73e77b7654f77d169de017b1d8",
@@ -524,8 +524,8 @@
       "bytes": 700
     },
     "src/eplan_mcp/xml_reader.py": {
-      "sha256": "1f0e3ca3f333dac9181b4d30f0f0c1799d541290f32c53a96db3c6437dcd2c0a",
-      "bytes": 877
+      "sha256": "fcbbc21570864ec646f0b3a9e38d1586f7bdbf49e917e52ce883f619b9ea7dad",
+      "bytes": 854
     },
     "tests/conftest.py": {
       "sha256": "98022b4114f5c1686021bd35fdd05115e1a26cf34d7bb9271a2d683ed224a62e",

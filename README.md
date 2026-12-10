@@ -401,7 +401,7 @@ python scripts/render_brand.py
 python scripts/build_viewer.py --work ".local/viewer-build" --output "dist/viewer"
 ```
 
-Viewer releases use a separate `viewer-v1.0.0` tag. They do not change the MCP
+Viewer releases use separate `viewer-v…` tags. They do not change the MCP
 runtime selector or installed engineering configuration. The logo is an editable
 SVG. `scripts/render_brand.py` renders its PNG/ICO variants and the 1280 Ãƒâ€” 640
 GitHub social preview. The README media comes from the viewer's own window with
