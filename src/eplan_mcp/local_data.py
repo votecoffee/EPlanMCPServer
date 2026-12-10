@@ -13,7 +13,6 @@ import re
 import shutil
 import subprocess
 import tempfile
-import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 from pathlib import Path
@@ -22,8 +21,8 @@ from .config import inside
 from .owned_processes import run as run_owned
 from .service import paginate, sha256
 from .worker_launch import worker_command
+from .xml_reader import XML_LIMIT, xml_document
 
-XML_LIMIT = 16 * 1024 * 1024
 BINARY_WINDOW = 4 * 1024 * 1024
 INFLATED_LIMIT = 16 * 1024 * 1024
 LOCAL_FORMATS = {".xml", ".epj", ".mdb", ".accdb", ".elk", ".ell", ".eod", ".eox", ".slk", ".xlk"}
@@ -32,24 +31,6 @@ LOCAL_FORMATS = {".xml", ".epj", ".mdb", ".accdb", ".elk", ".ell", ".eod", ".eox
 def integer(value, name, low, high):
     if type(value) is not int or not low <= value <= high:
         raise ValueError(f"{name} must be an integer in {low}..{high}")
-
-
-def xml_document(data):
-    if len(data) > XML_LIMIT:
-        raise ValueError("XML exceeds 16 MiB")
-    encoding = "utf-16" if data.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
-    text = data.decode(encoding)
-    if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper() or "\x00" in text:
-        raise ValueError("DTD, entity declarations and null bytes are not allowed")
-    root = ET.fromstring(text)
-    stack, count = [(root, 0)], 0
-    while stack:
-        element, depth = stack.pop()
-        count += 1
-        if depth > 64 or count > 100_000:
-            raise ValueError("XML exceeds depth/node budget")
-        stack.extend((c, depth + 1) for c in element)
-    return root
 
 
 def xml_value(element):

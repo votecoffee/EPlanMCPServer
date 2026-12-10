@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="Synthetic packaging cell">
+  <Device tag="-A1" description="Cell controller" ip="192.0.2.10" io="CPU" power="-PS1 / 24 VDC" air=""/>
+  <Device tag="-B1" description="Part-present sensor" ip="" io="DI 0.0" power="-PS1 / 24 VDC" air=""/>
+  <Device tag="-B2" description="Inspection camera" ip="192.0.2.20" io="DI 0.1" power="-PS1 / 24 VDC" air="-FRL1 / 5.5 bar"/>
+  <Device tag="-Y1" description="Clamp valve" ip="" io="DO 0.0" power="-PS1 / 24 VDC" air="-FRL1 / 5.5 bar"/>
+  <Device tag="-PS1" description="Control power supply" ip="" io="" power="230 VAC input" air=""/>
+  <Device tag="-FRL1" description="Air preparation unit" ip="" io="" power="" air="Plant air inlet"/>
+</Project>

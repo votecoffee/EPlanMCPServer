@@ -50,6 +50,9 @@ def selected_files(repo):
     files.extend((repo / "src/eplan_mcp/references").glob("*.md"))
     files.append(repo / "src/eplan_mcp/tool_catalog.json")
     files.extend(
+        p for p in (repo / "docs/assets").glob("*") if p.suffix.lower() in {".png", ".gif", ".svg", ".ico"}
+    )
+    files.extend(
         p
         for p in (repo / "examples").rglob("*")
         if p.is_file() and p.suffix in {".json", ".csv", ".xml", ".md"}
